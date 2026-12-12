@@ -1,0 +1,27 @@
+# Environment files (placeholders are committed, real values are not)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local databases and uploaded recordings
+*.db
+*.sqlite3
+backend/storage/
+
+# Editors / OS / logs
+.DS_Store
+Thumbs.db
+*.log
