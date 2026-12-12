@@ -1,15 +1,30 @@
 import {
-  BarChart3,
-  Home,
-  ListChecks,
-  NotebookPen,
-  Puzzle,
+  CalendarPlus,
+  Download,
+  Layers3,
+  ListTodo,
+  NotebookTabs,
   Settings,
-  Sparkles,
-  Video,
+  UserPlus,
 } from "lucide-react";
 
-import type { NavItem } from "@/types/nav";
+import {
+  DailyBriefIcon,
+  FredBotsIcon,
+  GmailIcon,
+  SlackIcon,
+} from "@/components/sidebar/BrandIcons";
+import {
+  RailBoltIcon,
+  RailBriefcaseIcon,
+  RailCalendarPlusIcon,
+  RailHomeIcon,
+  RailRobotIcon,
+  RailSparkleIcon,
+  RailVideoIcon,
+  RailWaveIcon,
+} from "@/components/sidebar/RailIcons";
+import type { NavItem, NavIcon } from "@/types/nav";
 
 export const APP_NAME = "Fireflies.ai Clone";
 
@@ -22,21 +37,73 @@ export const CURRENT_USER = {
   email: "mehak@firefliesclone.app",
 };
 
-/** Main navigation shown in the sidebar. */
-export const PRIMARY_NAV: NavItem[] = [
-  { label: "Home", href: "/", icon: Home },
-  { label: "Meetings", href: "/meetings", icon: Video },
-  { label: "Notebook", href: "/notebook", icon: NotebookPen },
-  { label: "AskFred", href: "/askfred", icon: Sparkles },
-  { label: "Tasks", href: "/tasks", icon: ListChecks },
-  { label: "Analytics", href: "/analytics", icon: BarChart3 },
+/** Product rail (the narrow icon column) — primary destinations. */
+export const RAIL_NAV: NavItem[] = [
+  { label: "Home", href: "/", icon: RailHomeIcon, activeMatch: "/" },
+  {
+    label: "Meetings",
+    href: "/notebook/uploads",
+    icon: RailVideoIcon,
+    activeMatch: ["/meetings", "/notebook/uploads"],
+  },
+  { label: "AskFred", href: "/askfred", icon: RailRobotIcon, activeMatch: "/askfred" },
+  {
+    label: "Scheduler",
+    href: "/scheduler",
+    icon: RailCalendarPlusIcon,
+    activeMatch: "/scheduler",
+  },
+  { label: "Search", href: "/search", icon: RailSparkleIcon, activeMatch: "/search" },
+  { label: "Analytics", href: "/analytics", icon: RailWaveIcon, activeMatch: "/analytics" },
+  { label: "Notebook", href: "/notebook/uploads", icon: RailBriefcaseIcon },
+  { label: "AI note", href: "/notebook", icon: RailBoltIcon },
 ];
 
-/** Secondary navigation pinned to the bottom of the sidebar. */
-export const SECONDARY_NAV: NavItem[] = [
-  { label: "Integrations", href: "/integrations", icon: Puzzle },
-  { label: "Settings", href: "/settings", icon: Settings },
+/** Product rail — utility destinations pinned to the bottom. */
+export const RAIL_BOTTOM_NAV: NavItem[] = [
+  { label: "Import recording", href: "/meetings?import=1", icon: UserPlus as NavIcon },
+  { label: "Exports", href: "/analytics", icon: Download as NavIcon },
+  { label: "Integrations", href: "/integrations", icon: Layers3 as NavIcon, activeMatch: "/integrations" },
+  { label: "Settings", href: "/settings", icon: Settings as NavIcon, activeMatch: "/settings" },
 ];
+
+/** Workspace navigation in the wide second column. */
+export const WORKSPACE_NAV: NavItem[] = [
+  { label: "Daily Brief", href: "/daily-brief", icon: DailyBriefIcon, activeMatch: "/daily-brief" },
+  {
+    label: "Meeting Prep",
+    href: "/meeting-prep",
+    icon: NotebookTabs as NavIcon,
+    activeMatch: "/meeting-prep",
+  },
+  {
+    label: "Scheduler",
+    href: "/scheduler",
+    icon: CalendarPlus as NavIcon,
+    activeMatch: "/scheduler",
+  },
+  { label: "Task Manager", href: "/tasks", icon: ListTodo as NavIcon, activeMatch: "/tasks" },
+  {
+    label: "Email Assistant",
+    href: "/email-assistant",
+    icon: GmailIcon,
+    activeMatch: "/email-assistant",
+  },
+  {
+    label: "Slack Assistant",
+    href: "/slack-assistant",
+    icon: SlackIcon,
+    activeMatch: "/slack-assistant",
+  },
+  { label: "Fred Bots", href: "/askfred", icon: FredBotsIcon, activeMatch: "/askfred" },
+];
+
+export const CONNECTORS_NAV: NavItem = {
+  label: "Connectors",
+  href: "/integrations",
+  icon: Layers3 as NavIcon,
+  activeMatch: "/integrations",
+};
 
 export interface SuggestedPrompt {
   id: string;
@@ -44,7 +111,7 @@ export interface SuggestedPrompt {
   prompt: string;
 }
 
-/** Starter questions shown under the chat composer on Home. */
+/** Kept for compatibility with the older home components. */
 export const SUGGESTED_PROMPTS: SuggestedPrompt[] = [
   {
     id: "summarize",

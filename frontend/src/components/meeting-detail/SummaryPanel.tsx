@@ -1,10 +1,11 @@
 "use client";
 
-import { CheckCircle2, ArrowRight, FileText } from "lucide-react";
+import { CheckCircle2, ArrowRight, FileText, NotebookPen } from "lucide-react";
 
 import { ActionItemsSection } from "@/components/meeting-detail/ActionItemsSection";
 import { AIStatusCard } from "@/components/meeting-detail/AIStatusCard";
 import { ChaptersSection } from "@/components/meeting-detail/ChaptersSection";
+import { Button } from "@/components/common/Button";
 import type {
   ActionItem,
   ActionItemCreateInput,
@@ -27,6 +28,7 @@ export interface SummaryPanelProps {
   onSeek: (seconds: number) => void;
   onCreateActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
   onUpdateActionItem: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
+  onSaveToNotebook?: () => void;
 }
 
 /** Stored bullets ("- item" per line) back into a clean list. */
@@ -75,6 +77,7 @@ export function SummaryPanel({
   onSeek,
   onCreateActionItem,
   onUpdateActionItem,
+  onSaveToNotebook,
 }: SummaryPanelProps) {
   const decisions = toBullets(summary?.decisions ?? null);
   const nextSteps = toBullets(summary?.nextSteps ?? null);
@@ -91,6 +94,17 @@ export function SummaryPanel({
 
       {summary ? (
         <>
+          {onSaveToNotebook ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-mt-2 w-fit px-2 text-[11.5px]"
+              icon={<NotebookPen className="h-3.5 w-3.5" aria-hidden />}
+              onClick={onSaveToNotebook}
+            >
+              Save summary to Notebook
+            </Button>
+          ) : null}
           <div>
             <Heading>Overview</Heading>
             <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink">{summary.content}</p>

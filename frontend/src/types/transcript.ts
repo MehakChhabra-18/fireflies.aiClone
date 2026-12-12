@@ -64,6 +64,22 @@ export interface TranscriptImportResult {
   importSummary: ImportSummary;
 }
 
+/** Combined recording + optional transcript upload from the import dialog. */
+export interface RecordingUploadInput {
+  audio: File;
+  title: string;
+  startsAt: string;
+  durationMinutes?: number | null;
+  participants: ImportParticipantInput[];
+  content?: string;
+  format?: TranscriptFormat;
+}
+
+export interface RecordingUploadResult {
+  meeting: Meeting;
+  importSummary: ImportSummary | null;
+}
+
 export type AskFredScope = "meeting" | "all";
 
 export type AskFredBasis = "explicit" | "inferred" | "not_found";

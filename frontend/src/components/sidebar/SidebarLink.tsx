@@ -10,7 +10,7 @@ export interface SidebarLinkProps {
   onNavigate?: () => void;
 }
 
-/** Single navigation row used by every sidebar group. */
+/** Single navigation row used by the workspace sidebar. */
 export function SidebarLink({ item, active, onNavigate }: SidebarLinkProps) {
   const Icon = item.icon;
 
@@ -20,17 +20,18 @@ export function SidebarLink({ item, active, onNavigate }: SidebarLinkProps) {
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors duration-150",
+        "group flex h-[46px] items-center gap-5 rounded-[8px] px-3 text-[15px] font-medium tracking-[0.005em] transition-colors duration-150",
         active
-          ? "bg-white/[0.07] font-medium text-ink"
-          : "text-ink-dim hover:bg-white/[0.04] hover:text-ink",
+          ? "bg-control text-ink"
+          : "text-ink/90 hover:bg-elevated hover:text-ink",
       )}
     >
       <Icon
         className={cn(
-          "h-4 w-4 shrink-0 transition-colors",
-          active ? "text-accent-ink" : "text-ink-faint group-hover:text-ink-dim",
+          "h-[18px] w-[18px] shrink-0 transition-colors",
+          active ? "text-ink" : "text-ink-dim group-hover:text-ink",
         )}
+        strokeWidth={1.8}
         aria-hidden
       />
       <span className="truncate">{item.label}</span>

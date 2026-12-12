@@ -6,13 +6,14 @@ All queries and domain rules live here so the route handlers stay thin.
 from datetime import date, datetime, time, timedelta
 from math import ceil
 
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import case, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import (
     ActionItem,
     Meeting,
+    Note,
     Participant,
     Summary,
     Topic,
@@ -105,6 +106,7 @@ def _meeting_out(db: Session, meeting: Meeting, roles: dict[tuple[str, str], str
         topics=[topic.name for topic in meeting.topics],
         has_audio=bool(meeting.audio_filename),
         audio_original_name=meeting.audio_original_name,
+        audio_content_type=meeting.audio_content_type,
         audio_size_bytes=meeting.audio_size_bytes,
         created_at=meeting.created_at,
         updated_at=meeting.updated_at,
@@ -310,6 +312,22 @@ def update_meeting(db: Session, meeting_id: str, payload: MeetingUpdate) -> Meet
 def delete_meeting(db: Session, meeting_id: str) -> None:
     meeting = _find_meeting(db, meeting_id)
     audio_filename = meeting.audio_filename
+    # Notes survive a meeting deletion; detach them and make their category/source
+    # consistent before the FK sets meeting_id to NULL.
+    db.execute(
+        update(Note)
+        .where(Note.meeting_id == meeting.id)
+        .values(
+            meeting_id=None,
+            category="personal",
+            source_segment_id=None,
+            source_start_seconds=None,
+            source=case(
+                (Note.source.in_(("meeting", "transcript")), "manual"),
+                else_=Note.source,
+            ),
+        )
+    )
     # ORM cascade + ON DELETE CASCADE at the database level remove the
     # transcript segments, summary, action items and association rows.
     db.execute(delete(Meeting).where(Meeting.id == meeting.id))

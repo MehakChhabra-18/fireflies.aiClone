@@ -10,10 +10,15 @@ import { MediaPlayer } from "@/components/meeting-detail/MediaPlayer";
 import { MeetingDetailHeader } from "@/components/meeting-detail/MeetingDetailHeader";
 import { SummaryPanel } from "@/components/meeting-detail/SummaryPanel";
 import { TranscriptPanel } from "@/components/meeting-detail/TranscriptPanel";
+import { NoteModal } from "@/components/notebook/NoteModal";
 import type { MeetingDetailData, UseMeetingDetailResult } from "@/hooks/useMeetingDetail";
 import { useMediaPlayer } from "@/hooks/useMediaPlayer";
+import { useNoteTags } from "@/hooks/useNoteTags";
 import { exportsApi, meetingsApi } from "@/lib/api";
+import { formatClock } from "@/lib/format";
+import { escapeHtml, summaryToNoteHtml } from "@/lib/note";
 import type { Meeting, MeetingUpdateInput, TranscriptSegment } from "@/types/meeting";
+import type { NoteDraft } from "@/types/note";
 import type { ExportKind } from "@/types/search";
 
 export interface MeetingDetailContentProps {
@@ -30,9 +35,10 @@ function playbackDuration(meeting: Meeting, segments: TranscriptSegment[]): numb
 
 /** Ready-state layout: header, media player, then summary and transcript side by side. */
 export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: MeetingDetailContentProps) {
-  const { meeting, segments, summary, actionItems, topics } = data;
+  const { meeting, segments, summary, actionItems, topics, annotations } = data;
   const router = useRouter();
   const toast = useToast();
+  const noteTags = useNoteTags();
 
   const fallbackDuration = useMemo(
     () => playbackDuration(meeting, segments),
@@ -47,6 +53,13 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
+
+  const noteMeeting = {
+    id: meeting.id,
+    title: meeting.title,
+    startsAt: meeting.startsAt,
+  };
 
   const measured = segments.some((segment) => !segment.timestampsEstimated);
 
@@ -110,6 +123,14 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
         onEdit={() => setEditing(true)}
         onDelete={() => setDeleting(true)}
         onExport={handleExport}
+        onAddToNotebook={() =>
+          setNoteDraft({
+            meetingId: meeting.id,
+            meeting: noteMeeting,
+            title: `${meeting.title} — note`,
+            source: "meeting",
+          })
+        }
         canExportTranscript={segments.length > 0}
         canExportVtt={measured}
         canExportSummary={summary !== null}
@@ -120,6 +141,8 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
           player={player}
           hasAudio={meeting.hasAudio}
           audioName={meeting.audioOriginalName}
+          audioContentType={meeting.audioContentType}
+          audioSizeBytes={meeting.audioSizeBytes}
           transcriptDuration={fallbackDuration}
           uploading={uploading}
           uploadError={uploadError}
@@ -142,15 +165,61 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
           onSeek={player.seek}
           onCreateActionItem={detail.createActionItem}
           onUpdateActionItem={detail.updateActionItem}
+          onSaveToNotebook={
+            summary
+              ? () =>
+                  setNoteDraft({
+                    meetingId: meeting.id,
+                    meeting: noteMeeting,
+                    title: `${meeting.title} — AI summary`,
+                    content: summaryToNoteHtml({
+                      content: summary.content,
+                      decisions: summary.decisions,
+                      nextSteps: summary.nextSteps,
+                    }),
+                    source: "summary",
+                  })
+              : undefined
+          }
         />
 
         <TranscriptPanel
           segments={segments}
+          annotations={annotations}
           position={player.position}
           isPlaying={player.isPlaying}
           onSeek={player.seek}
+          onCreateAnnotation={detail.createAnnotation}
+          onUpdateAnnotation={detail.updateAnnotation}
+          onDeleteAnnotation={detail.deleteAnnotation}
+          onSaveToNotebook={(segment: TranscriptSegment) =>
+            setNoteDraft({
+              meetingId: meeting.id,
+              meeting: noteMeeting,
+              title: `Note from ${formatClock(segment.startSeconds)} — ${segment.speakerName}`,
+              content: `<p><strong>${escapeHtml(segment.speakerName)}</strong> · ${formatClock(
+                segment.startSeconds,
+              )}</p><blockquote>${escapeHtml(segment.text)}</blockquote>`,
+              source: "transcript",
+              sourceSegmentId: segment.id,
+              sourceStartSeconds: segment.startSeconds,
+            })
+          }
         />
       </div>
+
+      {noteDraft ? (
+        <NoteModal
+          key={`${noteDraft.sourceSegmentId ?? noteDraft.source ?? "meeting"}-${noteDraft.sourceStartSeconds ?? "new"}`}
+          draft={noteDraft}
+          tagSuggestions={noteTags.tags}
+          onClose={() => setNoteDraft(null)}
+          onSaved={(saved) => {
+            setNoteDraft(null);
+            toast.success("Saved to Notebook", `"${saved.title}" is in your notebook.`);
+          }}
+        />
+      ) : null}
 
       <EditMeetingModal
         meeting={editing ? meeting : null}

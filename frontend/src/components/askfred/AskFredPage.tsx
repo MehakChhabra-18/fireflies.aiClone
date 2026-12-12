@@ -14,8 +14,14 @@ import { cn } from "@/lib/cn";
 const ALL_MEETINGS = "";
 
 /** AskFred route: a grounded question box scoped to one meeting or to the whole library. */
-export function AskFredPage({ initialQuestion = "" }: { initialQuestion?: string }) {
-  const conversation = useAskFred();
+export function AskFredPage({
+  initialQuestion = "",
+  initialChatId = null,
+}: {
+  initialQuestion?: string;
+  initialChatId?: string | null;
+}) {
+  const conversation = useAskFred({ initialChatId });
   const meetings = useMeetingOptions();
   const [scope, setScope] = useState<string>(ALL_MEETINGS);
   const [draft, setDraft] = useState(initialQuestion);
@@ -133,8 +139,8 @@ export function AskFredPage({ initialQuestion = "" }: { initialQuestion?: string
       />
 
       <p className="text-[11.5px] leading-relaxed text-ink-faint">
-        History stays in this tab: refreshing the page starts a new conversation. Check the sources on any answer
-        before acting on it.
+        Conversations are saved in this browser. Pin or delete them from the Chats list in the
+        sidebar. Check the sources on any answer before acting on it.
       </p>
     </div>
   );

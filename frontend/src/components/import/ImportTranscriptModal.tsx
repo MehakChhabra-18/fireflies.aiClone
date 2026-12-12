@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ExternalLink } from "lucide-react";
+import { CheckCircle2, ExternalLink, FileAudio, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
@@ -9,7 +9,7 @@ import { Modal } from "@/components/common/Modal";
 import { useToast } from "@/components/common/Toast";
 import { TranscriptDropzone } from "@/components/import/TranscriptDropzone";
 import { TranscriptPreviewPanel } from "@/components/import/TranscriptPreviewPanel";
-import { transcriptsApi } from "@/lib/api";
+import { meetingsApi, transcriptsApi } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMeetingDate } from "@/lib/format";
 import {
@@ -18,11 +18,17 @@ import {
   TranscriptFileError,
   type LoadedTranscriptFile,
 } from "@/lib/transcriptFile";
-import type { TranscriptFormat, TranscriptImportResult, TranscriptPreview } from "@/types/transcript";
+import type { Meeting } from "@/types/meeting";
+import type {
+  ImportSummary,
+  TranscriptFormat,
+  TranscriptPreview,
+} from "@/types/transcript";
 
 const FORM_ID = "import-transcript-form";
-
+const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 type Source = "file" | "paste";
+type Result = { meeting: Meeting; importSummary: ImportSummary | null; hadTranscript: boolean };
 
 type FieldErrors = Partial<Record<"title" | "startsAt" | "duration" | "content", string>>;
 
@@ -59,10 +65,10 @@ function Field({ label, htmlFor, error, children }: { label: string; htmlFor: st
 export interface ImportTranscriptModalProps {
   open: boolean;
   onClose: () => void;
-  onImported?: (result: TranscriptImportResult) => void;
+  onImported?: (meeting: Meeting) => void;
 }
 
-/** Create a meeting from a transcript: upload or paste, preview, then import. */
+/** Create a meeting from a transcript and/or recording: choose, preview, then import. */
 export function ImportTranscriptModal({ open, onClose, onImported }: ImportTranscriptModalProps) {
   if (!open) return null;
   return <ImportTranscriptDialog onClose={onClose} onImported={onImported} />;
@@ -75,6 +81,8 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
   const [source, setSource] = useState<Source>("file");
   const [file, setFile] = useState<LoadedTranscriptFile | null>(null);
   const [pasted, setPasted] = useState("");
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [format, setFormat] = useState<TranscriptFormat>("auto");
   const [title, setTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -88,7 +96,7 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
   const [previewing, setPreviewing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [result, setResult] = useState<TranscriptImportResult | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
 
   const content = source === "file" ? (file?.content ?? "") : pasted;
   const busy = importing || previewing;
@@ -112,6 +120,41 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
       });
   };
 
+  const handleAudio = (selected: File) => {
+    setAudioError(null);
+    const extension = selected.name.split(".").pop()?.toLowerCase();
+    if (extension !== "mp3" && extension !== "wav") {
+      setAudioError("Choose an MP3 or WAV recording.");
+      return;
+    }
+    if (selected.size === 0) {
+      setAudioError("The recording file is empty.");
+      return;
+    }
+    if (selected.size > MAX_AUDIO_BYTES) {
+      setAudioError("Recordings must be 50 MB or smaller.");
+      return;
+    }
+
+    setAudioFile(selected);
+    setErrors((current) => ({ ...current, content: undefined }));
+
+    // Use the browser's audio metadata to pre-fill a useful duration in minutes.
+    const objectUrl = URL.createObjectURL(selected);
+    const audio = new Audio(objectUrl);
+    audio.addEventListener(
+      "loadedmetadata",
+      () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setDuration(String(Math.max(1, Math.round(audio.duration / 60))));
+        }
+        URL.revokeObjectURL(objectUrl);
+      },
+      { once: true },
+    );
+    audio.addEventListener("error", () => URL.revokeObjectURL(objectUrl), { once: true });
+  };
+
   const buildDurationMinutes = (): number | null | "invalid" => {
     const trimmed = duration.trim();
     if (!trimmed) return null;
@@ -122,7 +165,8 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
   const handlePreview = () => {
     const minutes = buildDurationMinutes();
     if (!content.trim()) {
-      setErrors((current) => ({ ...current, content: "Choose a file or paste a transcript first." }));
+      setPreviewError("Add a transcript to preview. Audio-only imports can be created directly.");
+      setPreview(null);
       return;
     }
     if (minutes === "invalid") {
@@ -150,7 +194,9 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
     if (!title.trim()) next.title = "Give the meeting a title.";
     if (!startsAt) next.startsAt = "Pick the meeting date and time.";
     if (buildDurationMinutes() === "invalid") next.duration = "Duration must be a whole number of minutes (1–1440).";
-    if (!content.trim()) next.content = "Choose a file or paste a transcript.";
+    if (!content.trim() && !audioFile) {
+      next.content = "Add a transcript, a recording, or both.";
+    }
     return next;
   };
 
@@ -163,24 +209,58 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
     if (Object.keys(next).length > 0) return;
 
     const minutes = buildDurationMinutes();
+    const startsAtValue = startsAt.length === 16 ? `${startsAt}:00` : startsAt;
     setImporting(true);
     setSubmitError(null);
-    transcriptsApi
-      .import({
-        title: title.trim(),
-        startsAt: startsAt.length === 16 ? `${startsAt}:00` : startsAt,
-        durationMinutes: typeof minutes === "number" ? minutes : null,
-        participants: parseParticipantLines(participantsText),
-        format,
-        content,
-      })
-      .then((imported) => {
-        setResult(imported);
-        onImported?.(imported);
-        toast.success("Transcript imported", `"${imported.meeting.title}" is in your library.`);
-      })
+
+    const onSuccess = (
+      meeting: Meeting,
+      importSummary: ImportSummary | null,
+      hadTranscript: boolean,
+    ) => {
+      setResult({ meeting, importSummary, hadTranscript });
+      onImported?.(meeting);
+      toast.success(
+        audioFile ? "Recording imported" : "Transcript imported",
+        `"${meeting.title}" is in your library.`,
+      );
+    };
+
+    const request = audioFile
+      ? meetingsApi
+          .uploadRecording({
+            audio: audioFile,
+            title: title.trim(),
+            startsAt: startsAtValue,
+            durationMinutes: typeof minutes === "number" ? minutes : null,
+            participants: parseParticipantLines(participantsText),
+            content: content.trim() || undefined,
+            format,
+          })
+          .then((uploaded) =>
+            onSuccess(uploaded.meeting, uploaded.importSummary, Boolean(content.trim())),
+          )
+      : transcriptsApi
+          .import({
+            title: title.trim(),
+            startsAt: startsAtValue,
+            durationMinutes: typeof minutes === "number" ? minutes : null,
+            participants: parseParticipantLines(participantsText),
+            format,
+            content,
+          })
+          .then((imported) => onSuccess(imported.meeting, imported.importSummary, true));
+
+    request
       .catch((error: unknown) => {
-        setSubmitError(messageOf(error, "The transcript could not be imported."));
+        setSubmitError(
+          messageOf(
+            error,
+            audioFile
+              ? "The recording could not be imported. Nothing was saved."
+              : "The transcript could not be imported.",
+          ),
+        );
       })
       .finally(() => setImporting(false));
   };
@@ -197,12 +277,21 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
   };
 
   if (result) {
+    const summary = result.importSummary;
+    const title = summary
+      ? "Meeting imported"
+      : result.hadTranscript
+        ? "Recording and transcript imported"
+        : "Recording imported";
+    const description = result.hadTranscript
+      ? "The meeting, recording, transcript and participants are saved. AI summaries are optional and can be generated from the meeting page."
+      : "The meeting and recording are saved. You can add a transcript later from the meeting page.";
     return (
       <Modal
         open
         onClose={close}
-        title="Transcript imported"
-        description="The meeting, transcript and participants are saved. AI summaries are optional and can be generated from the meeting page."
+        title={title}
+        description={description}
         footer={
           <>
             <Button variant="secondary" onClick={close}>
@@ -222,27 +311,41 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
               <p className="mt-0.5 text-[12px] text-ink-faint">{formatMeetingDate(result.meeting.startsAt)}</p>
             </div>
           </div>
-          <dl className="grid grid-cols-2 gap-3 text-[12.5px] sm:grid-cols-4">
-            <div className="rounded-md border border-line bg-surface px-3 py-2">
-              <dt className="text-ink-faint">Turns</dt>
-              <dd className="mt-0.5 text-base font-semibold text-ink">{result.importSummary.segmentCount}</dd>
+          {summary ? (
+            <dl className="grid grid-cols-2 gap-3 text-[12.5px] sm:grid-cols-4">
+              <div className="rounded-md border border-line bg-surface px-3 py-2">
+                <dt className="text-ink-faint">Turns</dt>
+                <dd className="mt-0.5 text-base font-semibold text-ink">{summary.segmentCount}</dd>
+              </div>
+              <div className="rounded-md border border-line bg-surface px-3 py-2">
+                <dt className="text-ink-faint">Speakers</dt>
+                <dd className="mt-0.5 text-base font-semibold text-ink">{summary.speakerCount}</dd>
+              </div>
+              <div className="rounded-md border border-line bg-surface px-3 py-2">
+                <dt className="text-ink-faint">New people</dt>
+                <dd className="mt-0.5 text-base font-semibold text-ink">{summary.participantsCreated}</dd>
+              </div>
+              <div className="rounded-md border border-line bg-surface px-3 py-2">
+                <dt className="text-ink-faint">Reused</dt>
+                <dd className="mt-0.5 text-base font-semibold text-ink">{summary.participantsReused}</dd>
+              </div>
+            </dl>
+          ) : (
+            <div className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2.5 text-[12.5px] text-ink-dim">
+              <FileAudio className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">
+                {result.meeting.audioOriginalName ?? "Recording attached"}
+              </span>
+              {result.meeting.audioSizeBytes ? (
+                <span className="shrink-0 text-ink-faint">
+                  {(result.meeting.audioSizeBytes / (1024 * 1024)).toFixed(1)} MB
+                </span>
+              ) : null}
             </div>
-            <div className="rounded-md border border-line bg-surface px-3 py-2">
-              <dt className="text-ink-faint">Speakers</dt>
-              <dd className="mt-0.5 text-base font-semibold text-ink">{result.importSummary.speakerCount}</dd>
-            </div>
-            <div className="rounded-md border border-line bg-surface px-3 py-2">
-              <dt className="text-ink-faint">New people</dt>
-              <dd className="mt-0.5 text-base font-semibold text-ink">{result.importSummary.participantsCreated}</dd>
-            </div>
-            <div className="rounded-md border border-line bg-surface px-3 py-2">
-              <dt className="text-ink-faint">Reused</dt>
-              <dd className="mt-0.5 text-base font-semibold text-ink">{result.importSummary.participantsReused}</dd>
-            </div>
-          </dl>
-          {result.importSummary.warnings.length > 0 ? (
+          )}
+          {summary && summary.warnings.length > 0 ? (
             <ul className="space-y-1 text-[12.5px] text-warning">
-              {result.importSummary.warnings.map((warning) => (
+              {summary.warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
               ))}
             </ul>
@@ -256,15 +359,15 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
     <Modal
       open
       onClose={close}
-      title="Import transcript"
-      description="Upload a .txt, .vtt or .json transcript, or paste the text. Nothing is saved until you import."
+      title="Import transcript or recording"
+      description="Upload a .txt, .vtt or .json transcript, an MP3/WAV recording, or both. Nothing is saved until you import."
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={importing}>
             Cancel
           </Button>
-          <Button variant="secondary" onClick={handlePreview} loading={previewing} disabled={importing}>
+          <Button variant="secondary" onClick={handlePreview} loading={previewing} disabled={importing || !content.trim()}>
             Preview
           </Button>
           <Button type="submit" form={FORM_ID} variant="primary" loading={importing} disabled={previewing}>
@@ -338,6 +441,60 @@ function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptMo
             </Field>
           )}
           {source === "file" && errors.content ? <p className="text-[12px] text-danger">{errors.content}</p> : null}
+        </div>
+
+        <div className="rounded-lg border border-dashed border-line-strong bg-surface px-4 py-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-elevated text-accent-ink">
+              <FileAudio className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12.5px] font-medium text-ink">Recording <span className="font-normal text-ink-faint">(optional)</span></p>
+              {audioFile ? (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-dim">{audioFile.name}</span>
+                  <span className="shrink-0 text-[11.5px] text-ink-faint">
+                    {(audioFile.size / (1024 * 1024)).toFixed(1)} MB
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAudioFile(null);
+                      setAudioError(null);
+                    }}
+                    disabled={busy}
+                    aria-label="Remove recording"
+                    className="rounded-md p-1 text-ink-faint transition-colors hover:bg-white/[0.06] hover:text-ink disabled:opacity-50"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-overlay">
+                    <Upload className="h-3.5 w-3.5" aria-hidden />
+                    Choose MP3 or WAV
+                    <input
+                      type="file"
+                      accept=".mp3,.wav,audio/mpeg,audio/wav"
+                      className="sr-only"
+                      disabled={busy}
+                      onChange={(event) => {
+                        const selected = event.target.files?.[0];
+                        event.target.value = "";
+                        if (selected) handleAudio(selected);
+                      }}
+                    />
+                  </label>
+                  <span className="text-[11.5px] text-ink-faint">Up to 50 MB</span>
+                </div>
+              )}
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-faint">
+                Attach a recording with or without a transcript. The meeting duration is filled from the audio metadata when possible.
+              </p>
+            </div>
+          </div>
+          {audioError ? <p role="alert" className="mt-2 text-[12px] text-danger">{audioError}</p> : null}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

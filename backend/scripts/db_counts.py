@@ -15,10 +15,14 @@ TABLES = [
     "meeting_participants",
     "participants",
     "transcript_segments",
+    "transcript_annotations",
     "summaries",
     "action_items",
     "topics",
     "meeting_topics",
+    "notes",
+    "tags",
+    "note_tags",
 ]
 
 con = sqlite3.connect(db_path)

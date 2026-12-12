@@ -1,16 +1,9 @@
 import type { Metadata } from "next";
-import { NotebookPen } from "lucide-react";
 
-import { PagePlaceholder } from "@/components/common/PagePlaceholder";
+import { NotebookPage } from "@/components/notebook/NotebookPage";
 
 export const metadata: Metadata = { title: "Notebook" };
 
-export default function NotebookPage() {
-  return (
-    <PagePlaceholder
-      title="Notebook"
-      description="A searchable collection of highlights, decisions and notes pulled out of your meetings."
-      icon={NotebookPen}
-    />
-  );
+export default function Page() {
+  return <NotebookPage />;
 }

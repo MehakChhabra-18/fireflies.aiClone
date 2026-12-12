@@ -34,4 +34,4 @@ export interface TopicDirectoryResponse {
   items: TopicCount[];
 }
 
-export type ExportKind = "transcript-txt" | "transcript-vtt" | "summary-md";
+export type ExportKind = "transcript-txt" | "transcript-vtt" | "summary-md" | "meeting-pdf";

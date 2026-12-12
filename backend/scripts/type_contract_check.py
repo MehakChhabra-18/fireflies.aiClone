@@ -15,7 +15,7 @@ EXPECTED = {
     "Meeting": {
         "id", "ownerId", "title", "description", "startsAt", "durationMinutes",
         "status", "participantCount", "participants", "topics", "hasAudio",
-        "audioOriginalName", "audioSizeBytes", "createdAt", "updatedAt",
+        "audioOriginalName", "audioContentType", "audioSizeBytes", "createdAt", "updatedAt",
     },
     "Participant": {"id", "name", "email", "title", "role"},
     "TranscriptSegment": {
@@ -31,12 +31,44 @@ EXPECTED = {
         "status", "position", "createdAt", "updatedAt",
     },
     "ActionItemListResponse": {"meetingId", "total", "items"},
+    "AnnotationSegment": {
+        "id", "sequence", "speakerName", "startSeconds", "endSeconds", "text",
+        "timestampsEstimated",
+    },
+    "Annotation": {
+        "id", "meetingId", "segmentId", "userId", "isHighlighted", "comment", "segment",
+        "createdAt", "updatedAt",
+    },
+    "AnnotationListResponse": {"meetingId", "total", "items"},
+    "Note": {
+        "id", "userId", "meetingId", "title", "content", "category", "isPinned",
+        "source", "sourceSegmentId", "sourceStartSeconds", "meeting", "tags",
+        "createdAt", "updatedAt",
+    },
+    "NoteMeeting": {"id", "title", "startsAt"},
+    "NoteTag": {"id", "name"},
+    "NoteListResponse": {"items", "total", "page", "limit", "pages"},
+    "NoteTagCount": {"id", "name", "noteCount"},
+    "NoteTagListResponse": {"items", "total"},
 }
 
 
 def get(path: str):
     with urllib.request.urlopen(f"{BASE}{path}", timeout=15) as response:
         return json.loads(response.read().decode("utf-8"))
+
+
+def send(method: str, path: str, payload: dict | None = None):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(
+        f"{BASE}{path}",
+        data=data,
+        method=method,
+        headers={"Content-Type": "application/json"} if data else {},
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        body = response.read().decode("utf-8")
+        return response.status, (json.loads(body) if body else None)
 
 
 def check(label: str, keys: set[str], expected: set[str]) -> bool:
@@ -57,6 +89,7 @@ def main() -> int:
 
     listing = get("/api/meetings?limit=100")
     ok &= check("MeetingListResponse", set(listing), EXPECTED["MeetingListResponse"])
+    baseline_total = listing["total"]
 
     meeting = listing["items"][0]
     ok &= check("Meeting", set(meeting), EXPECTED["Meeting"])
@@ -110,10 +143,84 @@ def main() -> int:
     with urllib.request.urlopen(delete, timeout=15) as response:
         print(f"  -- cleanup DELETE {response.status}")
 
-    # Confirm the library is back to the seeded 8.
+    # Annotation round-trip on a throwaway imported transcript.
+    status, imported = send(
+        "POST",
+        "/api/meetings/import",
+        {
+            "title": "Contract annotation meeting",
+            "startsAt": "2026-12-10T10:00:00",
+            "format": "txt",
+            "content": "Contract Bot: This turn exists only to verify annotation contracts.",
+        },
+    )
+    annotation_meeting = imported["meeting"]
+    segment = get(f"/api/meetings/{annotation_meeting['id']}/transcript")["segments"][0]
+    status, annotation = send(
+        "POST",
+        f"/api/meetings/{annotation_meeting['id']}/annotations",
+        {
+            "segmentId": segment["id"],
+            "isHighlighted": True,
+            "comment": "Contract annotation",
+        },
+    )
+    ok &= check("created Annotation", set(annotation), EXPECTED["Annotation"])
+    ok &= check(
+        "AnnotationSegment",
+        set(annotation["segment"]),
+        EXPECTED["AnnotationSegment"],
+    )
+    status, annotation_list = send(
+        "GET", f"/api/meetings/{annotation_meeting['id']}/annotations"
+    )
+    ok &= check(
+        "AnnotationListResponse",
+        set(annotation_list),
+        EXPECTED["AnnotationListResponse"],
+    )
+    send("DELETE", f"/api/annotations/{annotation['id']}")
+    send("DELETE", f"/api/meetings/{annotation_meeting['id']}")
+    print("  -- annotation create/list/delete round-trip: OK")
+
+    # Notebook round-trip: note + meeting link + normalized tag + read view.
+    status, note = send(
+        "POST",
+        "/api/notes",
+        {
+            "title": "Contract notebook note",
+            "content": "<h2>Heading</h2><p><strong>Bold</strong></p>",
+            "meetingId": meeting["id"],
+            "tags": ["Contract", "contract", "Follow-up"],
+            "source": "meeting",
+        },
+    )
+    ok &= check("created Note", set(note), EXPECTED["Note"])
+    ok &= check("NoteMeeting", set(note["meeting"]), EXPECTED["NoteMeeting"])
+    ok &= check("NoteTag", set(note["tags"][0]), EXPECTED["NoteTag"])
+    ok &= check(
+        "NoteListResponse",
+        set(get("/api/notes?limit=5")),
+        EXPECTED["NoteListResponse"],
+    )
+    tags = get("/api/tags")
+    ok &= check("NoteTagListResponse", set(tags), EXPECTED["NoteTagListResponse"])
+    ok &= check("NoteTagCount", set(tags["items"][0]), EXPECTED["NoteTagCount"])
+    status, updated = send("PATCH", f"/api/notes/{note['id']}", {"meetingId": None, "isPinned": True})
+    ok &= check("updated Note", set(updated), EXPECTED["Note"])
+    if updated["category"] != "personal" or updated["meetingId"] is not None:
+        print("  FAIL unlinked Note did not become personal")
+        ok = False
+    send("DELETE", f"/api/notes/{note['id']}")
+    for tag in get("/api/tags")["items"]:
+        if tag["noteCount"] == 0:
+            send("DELETE", f"/api/tags/{tag['id']}")
+    print("  -- note create/list/update/delete round-trip: OK")
+
+    # Confirm the library is back to its starting count.
     after = get("/api/meetings?limit=100")
     print(f"  -- library total after cleanup: {after['total']}")
-    if after["total"] != 8:
+    if after["total"] != baseline_total:
         ok = False
 
     print("\nRESULT:", "type contract matches the API" if ok else "CONTRACT DRIFT")

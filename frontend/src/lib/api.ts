@@ -8,6 +8,21 @@
 
 import type { HealthResponse } from "@/types/api";
 import type {
+  Note,
+  NoteCreateInput,
+  NoteListParams,
+  NoteListResponse,
+  NoteTagCount,
+  NoteTagListResponse,
+  NoteUpdateInput,
+} from "@/types/note";
+import type {
+  Annotation,
+  AnnotationCreateInput,
+  AnnotationListResponse,
+  AnnotationUpdateInput,
+} from "@/types/annotation";
+import type {
   ExportKind,
   SearchResponse,
   TopicDirectoryResponse,
@@ -15,6 +30,8 @@ import type {
 import type {
   AskFredAnswer,
   AskFredRequest,
+  RecordingUploadInput,
+  RecordingUploadResult,
   TranscriptImportInput,
   TranscriptImportResult,
   TranscriptPreview,
@@ -218,6 +235,31 @@ export const meetingsApi = {
       method: "POST",
     }),
 
+  /** `POST /api/meetings/upload` — recording plus optional transcript, one request. */
+  uploadRecording: async (input: RecordingUploadInput): Promise<RecordingUploadResult> => {
+    const form = new FormData();
+    form.append("file", input.audio);
+    form.append("title", input.title);
+    form.append("starts_at", input.startsAt);
+    if (input.durationMinutes) form.append("duration_minutes", String(input.durationMinutes));
+    form.append("participants", JSON.stringify(input.participants));
+    if (input.content?.trim()) {
+      form.append("content", input.content);
+      form.append("format", input.format ?? "auto");
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/meetings/upload`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: form,
+    });
+    if (!response.ok) {
+      const detail = await readErrorDetail(response);
+      throw new ApiError(detail ?? `${response.status} ${response.statusText}`, response.status);
+    }
+    return (await response.json()) as RecordingUploadResult;
+  },
+
   /** Inline stream URL for the attached recording (supports range requests). */
   audioUrl: (meetingId: string): string => apiUrl(`/api/meetings/${meetingId}/audio`),
 
@@ -230,8 +272,31 @@ export const meetingsApi = {
     request<void>(`/api/meetings/${meetingId}/audio`, { method: "DELETE" }),
 };
 
-export const transcriptsApi = {
-  /** `POST /api/meetings/import/preview` — parse without saving. */
+export const annotationsApi = {
+  /** `GET /api/meetings/{id}/annotations` — highlights and comments in transcript order. */
+  list: (meetingId: string, signal?: AbortSignal): Promise<AnnotationListResponse> =>
+    request<AnnotationListResponse>(`/api/meetings/${meetingId}/annotations`, { signal }),
+
+  /** `POST /api/meetings/{id}/annotations` — creates or updates the segment annotation. */
+  create: (meetingId: string, input: AnnotationCreateInput): Promise<Annotation> =>
+    request<Annotation>(`/api/meetings/${meetingId}/annotations`, {
+      method: "POST",
+      body: input,
+    }),
+
+  /** `PATCH /api/annotations/{id}` — edit the comment or toggle the highlight. */
+  update: (annotationId: string, input: AnnotationUpdateInput): Promise<Annotation> =>
+    request<Annotation>(`/api/annotations/${annotationId}`, {
+      method: "PATCH",
+      body: input,
+    }),
+
+  /** `DELETE /api/annotations/{id}` */
+  remove: (annotationId: string): Promise<void> =>
+    request<void>(`/api/annotations/${annotationId}`, { method: "DELETE" }),
+};
+
+export const transcriptsApi = {  /** `POST /api/meetings/import/preview` — parse without saving. */
   preview: (input: TranscriptPreviewInput, signal?: AbortSignal): Promise<TranscriptPreview> =>
     request<TranscriptPreview>("/api/meetings/import/preview", {
       method: "POST",
@@ -256,6 +321,53 @@ export const participantsApi = {
     request<Participant[]>("/api/participants", { signal }),
 };
 
+export const notesApi = {
+  /** `GET /api/notes` — search, category/pinned/tag filters and sorting. */
+  list: (params: NoteListParams = {}, signal?: AbortSignal): Promise<NoteListResponse> =>
+    request<NoteListResponse>(
+      withQuery("/api/notes", {
+        q: params.q,
+        category: params.category,
+        pinned: params.pinned === undefined ? undefined : String(params.pinned),
+        tag: params.tag,
+        sort: params.sort,
+        page: params.page,
+        limit: params.limit,
+      }),
+      { signal },
+    ),
+
+  /** `GET /api/notes/{id}` */
+  get: (noteId: string, signal?: AbortSignal): Promise<Note> =>
+    request<Note>(`/api/notes/${noteId}`, { signal }),
+
+  /** `POST /api/notes` */
+  create: (input: NoteCreateInput): Promise<Note> =>
+    request<Note>("/api/notes", { method: "POST", body: input }),
+
+  /** `PATCH /api/notes/{id}` */
+  update: (noteId: string, input: NoteUpdateInput): Promise<Note> =>
+    request<Note>(`/api/notes/${noteId}`, { method: "PATCH", body: input }),
+
+  /** `DELETE /api/notes/{id}` */
+  remove: (noteId: string): Promise<void> =>
+    request<void>(`/api/notes/${noteId}`, { method: "DELETE" }),
+};
+
+export const noteTagsApi = {
+  /** `GET /api/tags` — available tags with note counts. */
+  list: (signal?: AbortSignal): Promise<NoteTagListResponse> =>
+    request<NoteTagListResponse>("/api/tags", { signal }),
+
+  /** `POST /api/tags` */
+  create: (name: string): Promise<NoteTagCount> =>
+    request<NoteTagCount>("/api/tags", { method: "POST", body: { name } }),
+
+  /** `DELETE /api/tags/{id}` */
+  remove: (tagId: string): Promise<void> =>
+    request<void>(`/api/tags/${tagId}`, { method: "DELETE" }),
+};
+
 export const searchApi = {
   /** `GET /api/search?q=` — SQL search across titles, people, text, summaries and topics. */
   search: (query: string, signal?: AbortSignal): Promise<SearchResponse> =>
@@ -271,6 +383,9 @@ export const topicsApi = {
 export const exportsApi = {
   /** Download URL for a transcript or summary export. */
   url: (meetingId: string, kind: ExportKind): string => {
+    if (kind === "meeting-pdf") {
+      return apiUrl(`/api/meetings/${meetingId}/export/pdf`);
+    }
     if (kind === "summary-md") {
       return apiUrl(`/api/meetings/${meetingId}/export/summary?format=md`);
     }

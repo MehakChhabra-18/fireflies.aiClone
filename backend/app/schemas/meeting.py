@@ -140,6 +140,7 @@ class MeetingOut(APIModel):
     topics: list[str] = Field(default_factory=list)
     has_audio: bool = False
     audio_original_name: str | None = None
+    audio_content_type: str | None = None
     audio_size_bytes: int | None = None
     created_at: datetime
     updated_at: datetime

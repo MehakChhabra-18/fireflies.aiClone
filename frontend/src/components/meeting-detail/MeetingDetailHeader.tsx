@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CalendarDays, Clock, Download, FileCode2, FileText, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Download, ExternalLink, FileCode2, FileDown, FileText, NotebookPen, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Avatar } from "@/components/common/Avatar";
@@ -18,6 +18,7 @@ export interface MeetingDetailHeaderProps {
   onEdit: () => void;
   onDelete: () => void;
   onExport: (kind: ExportKind) => void;
+  onAddToNotebook: () => void;
   canExportTranscript: boolean;
   canExportVtt: boolean;
   canExportSummary: boolean;
@@ -29,12 +30,16 @@ export function MeetingDetailHeader({
   onEdit,
   onDelete,
   onExport,
+  onAddToNotebook,
   canExportTranscript,
   canExportVtt,
   canExportSummary,
 }: MeetingDetailHeaderProps) {
   const visible = meeting.participants.slice(0, VISIBLE_PARTICIPANTS);
   const hiddenCount = meeting.participants.length - visible.length;
+  const isAmiDemo =
+    meeting.title.startsWith("AMI ") &&
+    (meeting.description ?? "").includes("AMI Meeting Corpus");
 
   return (
     <header>
@@ -61,6 +66,18 @@ export function MeetingDetailHeader({
               {formatDuration(meeting.durationMinutes)}
             </span>
             <MeetingStatusBadge status={meeting.status} />
+            {isAmiDemo ? (
+              <a
+                href="https://groups.inf.ed.ac.uk/ami/corpus/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-ink transition-colors hover:border-accent/60"
+                title="Real AMI corpus audio, CC BY 4.0. Transcript is automatic model output, not manually verified."
+              >
+                <ExternalLink className="h-3 w-3" aria-hidden />
+                AMI demo · CC BY 4.0 · automatic transcript
+              </a>
+            ) : null}
           </div>
 
           {visible.length > 0 ? (
@@ -91,6 +108,22 @@ export function MeetingDetailHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<NotebookPen className="h-3.5 w-3.5" aria-hidden />}
+            onClick={onAddToNotebook}
+          >
+            Add to Notebook
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<FileDown className="h-3.5 w-3.5" aria-hidden />}
+            onClick={() => onExport("meeting-pdf")}
+          >
+            Export PDF
+          </Button>
           <Dropdown
             align="end"
             width={250}

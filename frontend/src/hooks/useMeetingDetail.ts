@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ApiError, isAbortError, meetingsApi } from "@/lib/api";
+import { ApiError, annotationsApi, isAbortError, meetingsApi } from "@/lib/api";
+import type {
+  Annotation,
+  AnnotationCreateInput,
+  AnnotationUpdateInput,
+} from "@/types/annotation";
 import type {
   ActionItem,
   ActionItemCreateInput,
@@ -20,6 +25,7 @@ export interface MeetingDetailData {
   summary: Summary | null;
   actionItems: ActionItem[];
   topics: MeetingTopic[];
+  annotations: Annotation[];
 }
 
 export type MeetingDetailState =
@@ -37,6 +43,9 @@ export interface UseMeetingDetailResult {
   generate: () => Promise<GenerationStats | null>;
   createActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
   updateActionItem: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
+  createAnnotation: (input: AnnotationCreateInput) => Promise<Annotation>;
+  updateAnnotation: (annotationId: string, input: AnnotationUpdateInput) => Promise<Annotation>;
+  deleteAnnotation: (annotationId: string) => Promise<void>;
 }
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -52,12 +61,13 @@ function loadSummary(meetingId: string, signal?: AbortSignal): Promise<Summary |
 }
 
 async function loadDetail(meetingId: string, signal?: AbortSignal): Promise<MeetingDetailData> {
-  const [meeting, transcript, summary, actionItems, topics] = await Promise.all([
+  const [meeting, transcript, summary, actionItems, topics, annotations] = await Promise.all([
     meetingsApi.get(meetingId, signal),
     meetingsApi.transcript(meetingId, signal),
     loadSummary(meetingId, signal),
     meetingsApi.actionItems(meetingId, signal),
     meetingsApi.topics(meetingId, signal),
+    annotationsApi.list(meetingId, signal),
   ]);
   return {
     meeting,
@@ -65,7 +75,15 @@ async function loadDetail(meetingId: string, signal?: AbortSignal): Promise<Meet
     summary,
     actionItems: actionItems.items,
     topics: topics.items,
+    annotations: annotations.items,
   };
+}
+
+function mergeAnnotation(list: Annotation[], next: Annotation): Annotation[] {
+  const others = list.filter(
+    (annotation) => annotation.id !== next.id && annotation.segmentId !== next.segmentId,
+  );
+  return [...others, next].sort((a, b) => a.segment.sequence - b.segment.sequence);
 }
 
 /**
@@ -160,6 +178,41 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     [patchReady],
   );
 
+  const createAnnotation = useCallback(
+    async (input: AnnotationCreateInput): Promise<Annotation> => {
+      const created = await annotationsApi.create(meetingId, input);
+      patchReady((data) => ({
+        ...data,
+        annotations: mergeAnnotation(data.annotations, created),
+      }));
+      return created;
+    },
+    [meetingId, patchReady],
+  );
+
+  const updateAnnotation = useCallback(
+    async (annotationId: string, input: AnnotationUpdateInput): Promise<Annotation> => {
+      const updated = await annotationsApi.update(annotationId, input);
+      patchReady((data) => ({
+        ...data,
+        annotations: mergeAnnotation(data.annotations, updated),
+      }));
+      return updated;
+    },
+    [patchReady],
+  );
+
+  const deleteAnnotation = useCallback(
+    async (annotationId: string): Promise<void> => {
+      await annotationsApi.remove(annotationId);
+      patchReady((data) => ({
+        ...data,
+        annotations: data.annotations.filter((annotation) => annotation.id !== annotationId),
+      }));
+    },
+    [patchReady],
+  );
+
   return {
     state,
     generating,
@@ -169,6 +222,9 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     generate,
     createActionItem,
     updateActionItem,
+    createAnnotation,
+    updateAnnotation,
+    deleteAnnotation,
   };
 }
 

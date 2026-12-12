@@ -1,6 +1,24 @@
 """Pydantic response/request models."""
 
+from app.schemas.annotation import (
+    AnnotationCreate,
+    AnnotationListResponse,
+    AnnotationOut,
+    AnnotationSegmentOut,
+    AnnotationUpdate,
+)
 from app.schemas.health import HealthResponse
+from app.schemas.note import (
+    NoteCreate,
+    NoteListResponse,
+    NoteMeetingOut,
+    NoteOut,
+    NoteTagOut,
+    NoteUpdate,
+    TagCreate,
+    TagListResponse,
+    TagOut,
+)
 from app.schemas.meeting import (
     ActionItemListResponse,
     ActionItemOut,
@@ -19,15 +37,29 @@ from app.schemas.meeting import (
 __all__ = [
     "ActionItemListResponse",
     "ActionItemOut",
+    "AnnotationCreate",
+    "AnnotationListResponse",
+    "AnnotationOut",
+    "AnnotationSegmentOut",
+    "AnnotationUpdate",
     "HealthResponse",
     "MeetingCreate",
     "MeetingListResponse",
     "MeetingOut",
     "MeetingUpdate",
     "MessageResponse",
+    "NoteCreate",
+    "NoteListResponse",
+    "NoteMeetingOut",
+    "NoteOut",
+    "NoteTagOut",
+    "NoteUpdate",
     "ParticipantInput",
     "ParticipantOut",
     "SummaryOut",
+    "TagCreate",
+    "TagListResponse",
+    "TagOut",
     "TranscriptResponse",
     "TranscriptSegmentOut",
 ]

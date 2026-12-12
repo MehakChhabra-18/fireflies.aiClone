@@ -1,17 +1,13 @@
 "use client";
 
-import { Bell, LogOut, Menu, Monitor, Settings, Upload, User, Video } from "lucide-react";
-import { useRouter, usePathname } from "next/navigation";
+import { Bell, ChevronDown, Menu, Monitor, Search, Upload, Video } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { Avatar } from "@/components/common/Avatar";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
 import { Dropdown } from "@/components/common/Dropdown";
 import { Modal } from "@/components/common/Modal";
 import { SearchInput } from "@/components/common/SearchInput";
 import { useToast } from "@/components/common/Toast";
-import { CURRENT_USER, PRIMARY_NAV, SECONDARY_NAV } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 
 export interface TopBarProps {
@@ -19,84 +15,93 @@ export interface TopBarProps {
   onOpenNav: () => void;
 }
 
-const CAPTURE_SOURCES = [
-  { id: "upload", label: "Upload a transcript", hint: "TXT, VTT or JSON with a preview", icon: Upload, available: true },
-  { id: "zoom", label: "Zoom meeting", hint: "Meeting-bot capture is not in this build", icon: Video, available: false },
-  { id: "meet", label: "Google Meet", hint: "Calendar connection is not in this build", icon: Monitor, available: false },
-];
+/** Static plan allowance shown in the top-right chrome. */
+const FREE_MEETINGS = 3;
 
-/** Top navigation: search, meeting capture, notifications and profile. */
+/** Top bar: search, plan, upgrade, notifications and capture. */
 export function TopBar({ onOpenNav }: TopBarProps) {
-  const pathname = usePathname();
   const router = useRouter();
+  const pathname = usePathname();
   const toast = useToast();
-  const [captureOpen, setCaptureOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const pageTitle = pathname === "/notebook/uploads" ? "Uploads" : null;
 
-  const current =
-    [...PRIMARY_NAV, ...SECONDARY_NAV].find((item) => item.href === pathname) ?? PRIMARY_NAV[0];
-
-  const handleSearch = (value: string) => {
-    const query = value.trim();
-    if (!query) return;
-    router.push(`/search?q=${encodeURIComponent(query)}`);
-  };
-
-  // ⌘K / Ctrl+K focuses the global search field.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        document.getElementById("global-search")?.focus();
+        setSearchOpen(true);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const submitSearch = () => {
+    const query = searchValue.trim();
+    if (!query) return;
+    setSearchOpen(false);
+    router.push(`/search?q=${encodeURIComponent(query)}`);
+  };
+
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface/80 px-3 sm:px-4">
+    <header
+      className={cn(
+        "relative z-20 flex h-[72px] shrink-0 items-center",
+        pageTitle ? "pl-2 pr-4 sm:pr-6" : "px-4 sm:px-6",
+      )}
+    >
       <button
         type="button"
         onClick={onOpenNav}
         aria-label="Open navigation"
-        className="rounded-md p-2 text-ink-dim transition-colors hover:bg-white/[0.05] hover:text-ink lg:hidden"
+        className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-dim transition-colors hover:bg-elevated hover:text-ink min-[900px]:hidden"
       >
-        <Menu className="h-4 w-4" aria-hidden />
+        <Menu className="h-5 w-5" aria-hidden />
       </button>
 
-      <h1 className="hidden shrink-0 text-sm font-semibold text-ink lg:block">{current.label}</h1>
+      {pageTitle ? <span className="text-[15px] font-medium text-ink">{pageTitle}</span> : null}
 
-      <form
-        className="min-w-0 flex-1 sm:max-w-md"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = new FormData(event.currentTarget).get("q");
-          handleSearch(typeof value === "string" ? value : "");
-        }}
-      >
-        <SearchInput
-          name="q"
-          id="global-search"
-          placeholder="Search meetings, transcripts, people…"
-          showShortcut
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4 xl:gap-5">
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
           aria-label="Search"
-        />
-      </form>
-
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <Button
-          variant="primary"
-          icon={<Video className="h-4 w-4" aria-hidden />}
-          onClick={() => setCaptureOpen(true)}
-          aria-label="Capture a meeting"
+          title="Search (Ctrl+K)"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-dim transition-colors hover:bg-elevated hover:text-ink"
         >
-          <span className="hidden sm:inline">Capture</span>
-        </Button>
+          <Search className="h-5 w-5" aria-hidden />
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            toast.info("Free plan", `${FREE_MEETINGS} free meeting captures remain on this demo plan.`)
+          }
+          title={`${FREE_MEETINGS} free meetings remaining`}
+          className="hidden h-10 items-center gap-2.5 rounded-lg px-1 text-left transition-colors hover:bg-elevated xl:flex"
+        >
+          <span className="flex h-7 min-w-7 items-center justify-center rounded-[6px] bg-control px-1.5 text-[13.5px] font-medium text-ink">
+            {FREE_MEETINGS}
+          </span>
+          <span className="text-[15px] font-medium text-ink-dim">Free meetings</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            toast.info("Upgrade", "Plan upgrades are not available in this local demo.")
+          }
+          className="hidden h-[44px] items-center rounded-md border border-[#2e6a4f] bg-[#0f1914] px-4 text-[15px] font-medium text-[#76e3a7] transition-colors hover:border-[#3b8a66] hover:bg-[#132219] md:flex"
+        >
+          Upgrade
+        </button>
 
         <Dropdown
           align="end"
           width={264}
+          items={[{ id: "empty", label: "No notifications yet", disabled: true }]}
           trigger={({ ref, onClick, "aria-expanded": expanded, "aria-controls": controls }) => (
             <button
               ref={ref}
@@ -105,115 +110,91 @@ export function TopBar({ onOpenNav }: TopBarProps) {
               aria-expanded={expanded}
               aria-controls={controls}
               aria-label="Notifications"
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg text-ink-dim transition-colors hover:bg-white/[0.05] hover:text-ink"
+              className="relative flex h-10 w-10 items-center justify-center rounded-lg text-ink-dim transition-colors hover:bg-elevated hover:text-ink"
             >
-              <Bell className="h-4 w-4" aria-hidden />
+              <Bell className="h-[20px] w-[20px]" aria-hidden />
               <span
-                className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent"
+                className="absolute right-[7px] top-[7px] h-[7px] w-[7px] rounded-full bg-[#ef4444] ring-2 ring-base"
                 aria-hidden
               />
             </button>
           )}
-          items={[{ id: "empty", label: "No notifications yet", disabled: true }]}
         />
 
         <Dropdown
           align="end"
-          width={232}
-          trigger={({ ref, onClick, "aria-expanded": expanded, "aria-controls": controls }) => (
+          width={272}
+          items={[
+            {
+              id: "upload",
+              label: "Upload a transcript",
+              icon: Upload,
+              onSelect: () => router.push("/meetings?import=1"),
+            },
+            {
+              id: "zoom",
+              label: "Zoom meeting (coming soon)",
+              icon: Video,
+              disabled: true,
+            },
+            {
+              id: "meet",
+              label: "Google Meet (coming soon)",
+              icon: Monitor,
+              disabled: true,
+            },
+          ]}
+          trigger={({
+            ref,
+            onClick,
+            "aria-expanded": expanded,
+            "aria-controls": controls,
+            open,
+          }) => (
             <button
               ref={ref}
               type="button"
               onClick={onClick}
               aria-expanded={expanded}
               aria-controls={controls}
-              aria-label="Open profile menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/[0.05]"
+              aria-label="Capture a meeting"
+              className="flex h-[44px] min-w-[44px] items-center justify-center gap-2.5 rounded-lg bg-[#7c3aed] px-3 text-[15px] font-medium text-white transition-colors hover:bg-[#6d28d9] sm:min-w-[146px] sm:px-4"
             >
-              <Avatar name={CURRENT_USER.name} />
+              <Video className="h-[18px] w-[18px]" aria-hidden />
+              <span className="hidden sm:inline">Capture</span>
+              <ChevronDown
+                className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
+                aria-hidden
+              />
             </button>
           )}
-          items={[
-            {
-              id: "profile",
-              label: "Profile",
-              icon: User,
-              onSelect: () =>
-                toast.info("Single-user demo", "Authentication and profiles are outside this build's scope."),
-            },
-            {
-              id: "settings",
-              label: "Settings",
-              icon: Settings,
-              onSelect: () => router.push("/settings"),
-            },
-            {
-              id: "signout",
-              label: "Sign out",
-              icon: LogOut,
-              danger: true,
-              separatorBefore: true,
-              onSelect: () =>
-                toast.info("Single-user demo", "Signing out needs authentication, which is not implemented."),
-            },
-          ]}
-          footer={
-            <div className="flex items-center gap-2.5 px-2.5 py-2">
-              <Avatar name={CURRENT_USER.name} size="sm" />
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-ink">{CURRENT_USER.name}</p>
-                <p className="truncate text-[12px] text-ink-faint">{CURRENT_USER.email}</p>
-              </div>
-            </div>
-          }
         />
       </div>
 
       <Modal
-        open={captureOpen}
-        onClose={() => setCaptureOpen(false)}
-        title="Capture a meeting"
-        description="Bring in an existing transcript now. Live meeting-bot capture and calendar connections are not part of this build."
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        title="Search"
+        description="Search meetings, transcripts, people, summaries and notes."
+        size="md"
         footer={
-          <Button variant="ghost" onClick={() => setCaptureOpen(false)}>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(false)}
+            className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3.5 text-[13px] font-medium text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
+          >
             Cancel
-          </Button>
+          </button>
         }
       >
-        <ul className="flex flex-col gap-2">
-          {CAPTURE_SOURCES.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setCaptureOpen(false);
-                  if (item.id === "upload") {
-                    router.push("/meetings?import=1");
-                    return;
-                  }
-                  toast.info("Not available", `${item.label} capture is not connected in this build.`);
-                }}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 text-left",
-                  "transition-colors hover:border-line-strong hover:bg-elevated",
-                )}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-elevated text-accent-ink">
-                  <item.icon className="h-4 w-4" aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium text-ink">
-                    {item.label}
-                  </span>
-                  <span className="block truncate text-[12.5px] text-ink-faint">{item.hint}</span>
-                </span>
-                <Badge tone={item.available ? "accent" : "neutral"}>
-                  {item.available ? "Available" : "Coming soon"}
-                </Badge>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SearchInput
+          value={searchValue}
+          onValueChange={setSearchValue}
+          onSubmit={submitSearch}
+          autoFocus
+          placeholder="Search meetings, transcripts, people…"
+          aria-label="Search"
+        />
       </Modal>
     </header>
   );

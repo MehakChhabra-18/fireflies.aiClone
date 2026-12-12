@@ -1,16 +1,9 @@
 import type { Metadata } from "next";
-import { ListChecks } from "lucide-react";
 
-import { PagePlaceholder } from "@/components/common/PagePlaceholder";
+import { TaskManagerPage } from "@/components/assistant/TaskManagerPage";
 
-export const metadata: Metadata = { title: "Tasks" };
+export const metadata: Metadata = { title: "Task Manager" };
 
-export default function TasksPage() {
-  return (
-    <PagePlaceholder
-      title="Tasks"
-      description="Action items detected across your meetings, with owners, due dates and status."
-      icon={ListChecks}
-    />
-  );
+export default function Page() {
+  return <TaskManagerPage />;
 }

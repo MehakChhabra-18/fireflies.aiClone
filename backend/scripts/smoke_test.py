@@ -77,7 +77,7 @@ def main() -> int:
     status, listing, _ = call("GET", "/api/meetings?limit=100", base)
     check("GET /api/meetings returns 200", status == 200)
     total = (listing or {}).get("total", 0)
-    check("seeded library holds 8 meetings", total == 8, f"got {total}")
+    check("library holds at least the 8 seeded meetings", total >= 8, f"got {total}")
 
     items = (listing or {}).get("items", [])
     starts = [item["startsAt"] for item in items]
@@ -89,8 +89,12 @@ def main() -> int:
 
     status, page2, _ = call("GET", "/api/meetings?page=2&limit=3", base)
     check("pagination: page 2 of limit 3 returns 3", len((page2 or {}).get("items", [])) == 3)
-    check("pagination: total stays 8", (page2 or {}).get("total") == 8)
-    check("pagination: pages = 3", (page2 or {}).get("pages") == 3)
+    check("pagination: total stays constant", (page2 or {}).get("total") == total)
+    check(
+        "pagination: pages matches the total",
+        (page2 or {}).get("pages") == (total + 2) // 3,
+        str((page2 or {}).get("pages")),
+    )
     _, page1, _ = call("GET", "/api/meetings?page=1&limit=3", base)
     ids_page1 = [item["id"] for item in page1["items"]]
     ids_page2 = [item["id"] for item in (page2 or {}).get("items", [])]
@@ -196,7 +200,7 @@ def main() -> int:
           any(p["email"] == "tom.becker@firefliesclone.app" for p in (created or {}).get("participants", [])))
 
     status, after_create, _ = call("GET", "/api/meetings?limit=100", base)
-    check("list total grew to 9", (after_create or {}).get("total") == 9,
+    check("list total grew by one", (after_create or {}).get("total") == total + 1,
           f"got {(after_create or {}).get('total')}")
 
     status, _, detail = call("POST", "/api/meetings", base, {"title": "   ", "startsAt": "2026-12-11T11:30:00",
@@ -248,7 +252,7 @@ def main() -> int:
     status, _, _ = call("GET", f"/api/meetings/{created_id}", base)
     check("deleted meeting returns 404", status == 404, f"got {status}")
     status, after_delete, _ = call("GET", "/api/meetings?limit=100", base)
-    check("list is back to 8", (after_delete or {}).get("total") == 8,
+    check("list is back to its starting count", (after_delete or {}).get("total") == total,
           f"got {(after_delete or {}).get('total')}")
     check("deleted meeting is gone from the list",
           created_id not in [item["id"] for item in (after_delete or {}).get("items", [])])

@@ -16,6 +16,7 @@ import { useRef } from "react";
 
 import { Button } from "@/components/common/Button";
 import { PLAYBACK_SPEEDS, type PlaybackSpeed, type UseMediaPlayerResult } from "@/hooks/useMediaPlayer";
+import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/format";
 
 const SKIP_SECONDS = 10;
@@ -24,6 +25,8 @@ export interface MediaPlayerProps {
   player: UseMediaPlayerResult;
   hasAudio: boolean;
   audioName: string | null;
+  audioContentType: string | null;
+  audioSizeBytes: number | null;
   /** Transcript end, used to warn when it runs past the recording. */
   transcriptDuration: number;
   uploading: boolean;
@@ -47,6 +50,8 @@ export function MediaPlayer({
   player,
   hasAudio,
   audioName,
+  audioContentType,
+  audioSizeBytes,
   transcriptDuration,
   uploading,
   uploadError,
@@ -58,6 +63,15 @@ export function MediaPlayer({
   const total = formatClock(player.duration);
   const ended = player.duration > 0 && !player.isPlaying && player.position >= player.duration - 0.5;
   const overflow = hasAudio && transcriptDuration > player.duration + 1;
+  const format = audioContentType === "audio/wav" ? "WAV" : audioContentType === "audio/mpeg" ? "MP3" : null;
+  const size =
+    audioSizeBytes && audioSizeBytes > 0
+      ? audioSizeBytes >= 1024 * 1024
+        ? `${(audioSizeBytes / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(audioSizeBytes / 1024))} KB`
+      : null;
+  const statusLabel =
+    player.audioStatus === "error" ? "Playback error" : player.audioStatus === "loading" ? "Loading" : "Ready";
 
   return (
     <section aria-label="Media player" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -174,10 +188,15 @@ export function MediaPlayer({
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-ink-faint">
         {hasAudio ? (
-          <span className="inline-flex items-center gap-1.5 text-success">
+          <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-success">
             <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
             Recording attached
             {audioName ? <span className="text-ink-faint">· {audioName}</span> : null}
+            {format ? <span className="text-ink-faint">· {format}</span> : null}
+            {size ? <span className="text-ink-faint">· {size}</span> : null}
+            <span className={cn("text-ink-faint", player.audioStatus === "error" && "text-danger")}>
+              · {statusLabel}
+            </span>
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5">

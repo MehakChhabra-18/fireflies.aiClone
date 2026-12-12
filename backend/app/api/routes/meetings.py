@@ -1,13 +1,16 @@
 """Meeting CRUD and related resource endpoints."""
 
-from datetime import date
+import json
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.schemas.transcript import (
+    ImportParticipantIn,
+    RecordingUploadOut,
     TranscriptImportIn,
     TranscriptImportOut,
     TranscriptPreviewIn,
@@ -23,12 +26,13 @@ from app.schemas.meeting import (
     MeetingListResponse,
     MeetingOut,
     MeetingUpdate,
+    ParticipantInput,
     ParticipantOut,
     SummaryOut,
     TopicListResponse,
     TranscriptResponse,
 )
-from app.services import ai_service, meeting_service, transcript_import_service
+from app.services import ai_service, audio_service, meeting_service, transcript_import_service
 
 router = APIRouter(tags=["meetings"])
 
@@ -139,6 +143,103 @@ def import_meeting(payload: TranscriptImportIn, db: DBDep) -> TranscriptImportOu
     """Create a meeting from a TXT, VTT or JSON transcript (all-or-nothing)."""
 
     return transcript_import_service.import_transcript(db, payload)
+
+
+@router.post(
+    "/meetings/upload",
+    response_model=RecordingUploadOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_meeting(
+    db: DBDep,
+    file: Annotated[UploadFile, File(description="MP3 or WAV recording")],
+    title: Annotated[str, Form(min_length=1, max_length=255)],
+    starts_at: Annotated[datetime, Form()],
+    duration_minutes: Annotated[int | None, Form(ge=1, le=1440)] = None,
+    participants: Annotated[str | None, Form()] = None,
+    content: Annotated[str | None, Form(max_length=2_000_000)] = None,
+    format: Annotated[str, Form()] = "auto",
+    transcript: Annotated[UploadFile | None, File()] = None,
+) -> RecordingUploadOut:
+    """Create a meeting from a recording plus an optional matching transcript.
+
+    The audio is validated through the normal upload path. If attaching it fails,
+    the meeting created by this request is removed so a partial meeting is not
+    left behind. A transcript file takes precedence over pasted content.
+    """
+
+    participant_payload: list[ImportParticipantIn] = []
+    if participants:
+        try:
+            raw_participants = json.loads(participants)
+        except json.JSONDecodeError as exc:
+            raise meeting_service.InvalidInputError("Participants must be valid JSON.") from exc
+        if not isinstance(raw_participants, list):
+            raise meeting_service.InvalidInputError("Participants must be a JSON list.")
+        participant_payload = [
+            ImportParticipantIn.model_validate(item) for item in raw_participants
+        ]
+
+    transcript_content = content or ""
+    if transcript is not None:
+        try:
+            transcript_content = (await transcript.read()).decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise meeting_service.InvalidInputError(
+                "The transcript file must be UTF-8 text."
+            ) from exc
+
+    if transcript_content.strip():
+        imported = transcript_import_service.import_transcript(
+            db,
+            TranscriptImportIn(
+                title=title,
+                starts_at=starts_at,
+                duration_minutes=duration_minutes,
+                participants=participant_payload,
+                format=format,  # type: ignore[arg-type]
+                content=transcript_content,
+            ),
+        )
+        meeting = imported.meeting
+        import_summary = imported.import_summary
+    else:
+        if not participant_payload:
+            owner = meeting_service.get_or_create_owner(db)
+            participant_payload = [
+                ImportParticipantIn(name=owner.name, email=owner.email)
+            ]
+        meeting = meeting_service.create_meeting(
+            db,
+            MeetingCreate(
+                title=title,
+                starts_at=starts_at,
+                duration_minutes=duration_minutes or 30,
+                participants=[
+                    ParticipantInput(name=person.name, email=person.email or "")
+                    for person in participant_payload
+                    if person.email
+                ]
+                or [
+                    ParticipantInput(
+                        name=meeting_service.get_or_create_owner(db).name,
+                        email=meeting_service.get_or_create_owner(db).email,
+                    )
+                ],
+            ),
+        )
+        import_summary = None
+
+    try:
+        await audio_service.store_audio(db, meeting.id, file)
+    except Exception:
+        meeting_service.delete_meeting(db, meeting.id)
+        raise
+
+    return RecordingUploadOut(
+        meeting=meeting_service.get_meeting(db, meeting.id),
+        import_summary=import_summary,
+    )
 
 
 @router.post(

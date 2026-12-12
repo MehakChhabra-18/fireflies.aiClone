@@ -92,3 +92,10 @@ class ImportSummaryOut(APIModel):
 class TranscriptImportOut(APIModel):
     meeting: MeetingOut
     import_summary: ImportSummaryOut
+
+
+class RecordingUploadOut(APIModel):
+    """Combined recording upload; summary is present only when a transcript was supplied."""
+
+    meeting: MeetingOut
+    import_summary: ImportSummaryOut | None = None

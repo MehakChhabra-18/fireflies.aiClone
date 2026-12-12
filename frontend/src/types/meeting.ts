@@ -28,6 +28,7 @@ export interface Meeting {
   /** True when a recording is attached and can be streamed. */
   hasAudio: boolean;
   audioOriginalName: string | null;
+  audioContentType: string | null;
   audioSizeBytes: number | null;
   createdAt: string;
   updatedAt: string;

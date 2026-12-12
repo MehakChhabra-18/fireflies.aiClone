@@ -66,8 +66,9 @@ print("== seeded library untouched ==")
 status, listing = call("GET", "/meetings?limit=100")
 check("library lists 8 seeded meetings", status == 200 and listing["total"] >= 8, str(listing))
 seeded = listing["items"]
-meeting_id = seeded[-1]["id"]
+meeting_id = seeded[0]["id"]
 seeded_ids = {meeting["id"] for meeting in seeded}
+check("first listed seeded meeting has a title", bool(seeded[0]["title"]))
 
 print("== AI generation error paths ==")
 status, body = call("POST", "/meetings/does-not-exist/generate-summary")

@@ -168,6 +168,15 @@ class Meeting(Base):
         lazy="selectin",
         order_by="Topic.name",
     )
+    annotations: Mapped[list["TranscriptAnnotation"]] = relationship(  # noqa: F821
+        back_populates="meeting",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    notes: Mapped[list["Note"]] = relationship(  # noqa: F821
+        back_populates="meeting",
+        passive_deletes=True,
+    )
 
     __table_args__ = (
         Index("ix_meetings_owner_starts_at", "owner_id", "starts_at"),
@@ -211,10 +220,70 @@ class TranscriptSegment(Base):
 
     meeting: Mapped[Meeting] = relationship(back_populates="transcript_segments")
     participant: Mapped[Participant | None] = relationship(lazy="selectin")
+    annotations: Mapped[list["TranscriptAnnotation"]] = relationship(  # noqa: F821
+        back_populates="segment",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
     __table_args__ = (
         UniqueConstraint("meeting_id", "sequence", name="uq_transcript_segment_sequence"),
         Index("ix_transcript_segments_meeting_start", "meeting_id", "start_seconds"),
+    )
+
+
+class TranscriptAnnotation(Base):
+    """A highlight and/or comment attached to one transcript segment.
+
+    One row per segment per user: highlighting a segment and commenting on it
+    update the same annotation. `is_highlighted` and `comment` are independent,
+    so a comment can remain after its highlight is removed.
+    """
+
+    __tablename__ = "transcript_annotations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid4())
+    )
+    meeting_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("meetings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    segment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("transcript_segments.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    is_highlighted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    meeting: Mapped[Meeting] = relationship(back_populates="annotations")
+    segment: Mapped[TranscriptSegment] = relationship(
+        back_populates="annotations", lazy="selectin"
+    )
+    user: Mapped["User"] = relationship(  # noqa: F821
+        back_populates="annotations", passive_deletes=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint("segment_id", "user_id", name="uq_annotation_segment_user"),
+        Index("ix_transcript_annotations_meeting_user", "meeting_id", "user_id"),
     )
 
 

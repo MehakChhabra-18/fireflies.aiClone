@@ -6,8 +6,8 @@ import { Sidebar } from "@/components/sidebar/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 
 /**
- * Application chrome shared by every route: fixed sidebar on the left,
- * top navigation bar and a scrollable content region.
+ * Application chrome shared by every route: product rail + workspace column,
+ * a floating top bar and a scrollable content region.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);

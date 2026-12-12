@@ -43,7 +43,31 @@ def apply_migrations() -> list[str]:
             added.append(f"{table}.{column}")
             logger.info("Migration: added column %s.%s", table, column)
         _rebrand_legacy_emails(connection)
+        _create_annotation_table(connection)
+        _create_notebook_tables(connection)
     return added
+
+
+def _create_notebook_tables(connection) -> None:
+    """Create notebook tables on older databases without touching existing rows."""
+
+    from app.models.note import Note, Tag, note_tags
+
+    Tag.__table__.create(bind=connection, checkfirst=True)
+    Note.__table__.create(bind=connection, checkfirst=True)
+    note_tags.create(bind=connection, checkfirst=True)
+
+
+def _create_annotation_table(connection) -> None:
+    """Create the annotation table on older databases.
+
+    ``create_all()`` already creates missing tables on startup; this keeps the
+    migration module explicit and idempotent for already-running databases.
+    """
+
+    from app.models.meeting import TranscriptAnnotation
+
+    TranscriptAnnotation.__table__.create(bind=connection, checkfirst=True)
 
 
 LEGACY_USER_EMAIL = "mehak@meetly.app"

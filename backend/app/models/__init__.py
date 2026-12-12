@@ -10,20 +10,26 @@ from app.models.meeting import (
     Participant,
     Summary,
     Topic,
+    TranscriptAnnotation,
     TranscriptSegment,
     meeting_participants,
     meeting_topics,
 )
+from app.models.note import Note, Tag, note_tags
 from app.models.user import User
 
 __all__ = [
     "ActionItem",
     "Meeting",
+    "Note",
     "Participant",
     "Summary",
+    "Tag",
     "Topic",
+    "TranscriptAnnotation",
     "TranscriptSegment",
     "User",
     "meeting_participants",
     "meeting_topics",
+    "note_tags",
 ]

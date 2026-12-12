@@ -1,0 +1,750 @@
+{
+  "detected_language": "en",
+  "segments": [
+    {
+      "avg_logprob": -0.14441963945116315,
+      "end": 2.253,
+      "speaker": "SPEAKER_00",
+      "start": 0.051,
+      "text": " In the diva, it was something different.",
+      "words": [
+        {
+          "end": 0.131,
+          "score": 0.868,
+          "speaker": "SPEAKER_00",
+          "start": 0.051,
+          "word": "In"
+        },
+        {
+          "end": 0.311,
+          "score": 0.836,
+          "speaker": "SPEAKER_00",
+          "start": 0.171,
+          "word": "the"
+        },
+        {
+          "end": 0.672,
+          "score": 0.89,
+          "speaker": "SPEAKER_00",
+          "start": 0.351,
+          "word": "diva,"
+        },
+        {
+          "end": 0.772,
+          "score": 0.352,
+          "speaker": "SPEAKER_00",
+          "start": 0.692,
+          "word": "it"
+        },
+        {
+          "end": 1.212,
+          "score": 0.875,
+          "speaker": "SPEAKER_00",
+          "start": 0.832,
+          "word": "was"
+        },
+        {
+          "end": 1.693,
+          "score": 0.91,
+          "speaker": "SPEAKER_00",
+          "start": 1.372,
+          "word": "something"
+        },
+        {
+          "end": 2.253,
+          "score": 0.904,
+          "speaker": "SPEAKER_00",
+          "start": 1.753,
+          "word": "different."
+        }
+      ]
+    },
+    {
+      "avg_logprob": -0.14441963945116315,
+      "end": 4.216,
+      "speaker": "SPEAKER_00",
+      "start": 2.634,
+      "text": "In fact, we have a master machine.",
+      "words": [
+        {
+          "end": 2.694,
+          "score": 0.91,
+          "speaker": "SPEAKER_00",
+          "start": 2.634,
+          "word": "In"
+        },
+        {
+          "end": 2.934,
+          "score": 0.957,
+          "speaker": "SPEAKER_00",
+          "start": 2.734,
+          "word": "fact,"
+        },
+        {
+          "end": 3.034,
+          "score": 0.998,
+          "speaker": "SPEAKER_00",
+          "start": 2.954,
+          "word": "we"
+        },
+        {
+          "end": 3.214,
+          "score": 0.886,
+          "speaker": "SPEAKER_00",
+          "start": 3.074,
+          "word": "have"
+        },
+        {
+          "end": 3.274,
+          "score": 0.953,
+          "speaker": "SPEAKER_00",
+          "start": 3.254,
+          "word": "a"
+        },
+        {
+          "end": 3.675,
+          "score": 0.906,
+          "speaker": "SPEAKER_00",
+          "start": 3.335,
+          "word": "master"
+        },
+        {
+          "end": 4.216,
+          "score": 0.895,
+          "speaker": "SPEAKER_00",
+          "start": 3.735,
+          "word": "machine."
+        }
+      ]
+    },
+    {
+      "avg_logprob": -0.14441963945116315,
+      "end": 12.945,
+      "speaker": "SPEAKER_00",
+      "start": 8.58,
+      "text": "We have a master machine here, and we have some slaves machine here.",
+      "words": [
+        {
+          "end": 8.66,
+          "score": 0.997,
+          "speaker": "SPEAKER_00",
+          "start": 8.58,
+          "word": "We"
+        },
+        {
+          "end": 8.8,
+          "score": 0.878,
+          "speaker": "SPEAKER_00",
+          "start": 8.68,
+          "word": "have"
+        },
+        {
+          "end": 8.861,
+          "score": 0.987,
+          "speaker": "SPEAKER_00",
+          "start": 8.84,
+          "word": "a"
+        },
+        {
+          "end": 9.221,
+          "score": 0.971,
+          "speaker": "SPEAKER_00",
+          "start": 8.901,
+          "word": "master"
+        },
+        {
+          "end": 9.681,
+          "score": 0.903,
+          "speaker": "SPEAKER_00",
+          "start": 9.261,
+          "word": "machine"
+        },
+        {
+          "end": 10.002,
+          "score": 0.825,
+          "speaker": "SPEAKER_00",
+          "start": 9.782,
+          "word": "here,"
+        },
+        {
+          "end": 10.923,
+          "score": 0.748,
+          "speaker": "SPEAKER_00",
+          "start": 10.763,
+          "word": "and"
+        },
+        {
+          "end": 11.083,
+          "score": 0.972,
+          "speaker": "SPEAKER_00",
+          "start": 10.983,
+          "word": "we"
+        },
+        {
+          "end": 11.243,
+          "score": 0.98,
+          "speaker": "SPEAKER_00",
+          "start": 11.123,
+          "word": "have"
+        },
+        {
+          "end": 11.503,
+          "score": 0.905,
+          "speaker": "SPEAKER_00",
+          "start": 11.303,
+          "word": "some"
+        },
+        {
+          "end": 12.084,
+          "score": 0.824,
+          "speaker": "SPEAKER_00",
+          "start": 11.603,
+          "word": "slaves"
+        },
+        {
+          "end": 12.685,
+          "score": 0.881,
+          "speaker": "SPEAKER_00",
+          "start": 12.264,
+          "word": "machine"
+        },
+        {
+          "end": 12.945,
+          "score": 0.894,
+          "speaker": "SPEAKER_00",
+          "start": 12.745,
+          "word": "here."
+        }
+      ]
+    },
+    {
+      "avg_logprob": -0.2619140684604645,
+      "end": 32.004,
+      "speaker": "SPEAKER_00",
+      "start": 24.965,
+      "text": " we have some connection and here we have some inputs we have audio, usually we have audio and",
+      "words": [
+        {
+          "end": 25.045,
+          "score": 0.746,
+          "speaker": "SPEAKER_00",
+          "start": 24.965,
+          "word": "we"
+        },
+        {
+          "end": 25.166,
+          "score": 0.908,
+          "speaker": "SPEAKER_00",
+          "start": 25.065,
+          "word": "have"
+        },
+        {
+          "end": 25.346,
+          "score": 0.86,
+          "speaker": "SPEAKER_00",
+          "start": 25.186,
+          "word": "some"
+        },
+        {
+          "end": 25.828,
+          "score": 0.959,
+          "speaker": "SPEAKER_00",
+          "start": 25.386,
+          "word": "connection"
+        },
+        {
+          "end": 26.028,
+          "score": 0.838,
+          "speaker": "SPEAKER_00",
+          "start": 25.928,
+          "word": "and"
+        },
+        {
+          "end": 26.349,
+          "score": 0.711,
+          "speaker": "SPEAKER_00",
+          "start": 26.128,
+          "word": "here"
+        },
+        {
+          "end": 26.59,
+          "score": 0.948,
+          "speaker": "SPEAKER_00",
+          "start": 26.469,
+          "word": "we"
+        },
+        {
+          "end": 26.77,
+          "score": 0.873,
+          "speaker": "SPEAKER_00",
+          "start": 26.65,
+          "word": "have"
+        },
+        {
+          "end": 26.991,
+          "score": 0.809,
+          "speaker": "SPEAKER_00",
+          "start": 26.83,
+          "word": "some"
+        },
+        {
+          "end": 27.532,
+          "score": 0.852,
+          "speaker": "SPEAKER_00",
+          "start": 27.091,
+          "word": "inputs"
+        },
+        {
+          "end": 28.876,
+          "score": 0.992,
+          "speaker": "SPEAKER_00",
+          "start": 28.796,
+          "word": "we"
+        },
+        {
+          "end": 29.036,
+          "score": 0.818,
+          "speaker": "SPEAKER_00",
+          "start": 28.896,
+          "word": "have"
+        },
+        {
+          "end": 29.538,
+          "score": 0.716,
+          "speaker": "SPEAKER_00",
+          "start": 29.177,
+          "word": "audio,"
+        },
+        {
+          "end": 30.199,
+          "score": 0.861,
+          "speaker": "SPEAKER_00",
+          "start": 29.858,
+          "word": "usually"
+        },
+        {
+          "end": 30.36,
+          "score": 0.612,
+          "speaker": "SPEAKER_00",
+          "start": 30.219,
+          "word": "we"
+        },
+        {
+          "end": 30.56,
+          "score": 0.856,
+          "speaker": "SPEAKER_00",
+          "start": 30.38,
+          "word": "have"
+        },
+        {
+          "end": 31.443,
+          "score": 0.706,
+          "speaker": "SPEAKER_00",
+          "start": 30.941,
+          "word": "audio"
+        },
+        {
+          "end": 32.004,
+          "score": 0.845,
+          "speaker": "SPEAKER_00",
+          "start": 31.904,
+          "word": "and"
+        }
+      ]
+    },
+    {
+      "avg_logprob": -0.15039062400658926,
+      "end": 61.389,
+      "speaker": "SPEAKER_00",
+      "start": 34.795,
+      "text": " and the same for this one and basically on the slave machine we have two cards, one for audio and one for video so they developed something to synchronize these two cards together and this is something which is more a product which is called DirectShow which allows you to synchronize these two cards together",
+      "words": [
+        {
+          "end": 34.895,
+          "score": 0.946,
+          "speaker": "SPEAKER_00",
+          "start": 34.795,
+          "word": "and"
+        },
+        {
+          "end": 35.076,
+          "score": 0.851,
+          "speaker": "SPEAKER_00",
+          "start": 34.955,
+          "word": "the"
+        },
+        {
+          "end": 35.356,
+          "score": 0.822,
+          "speaker": "SPEAKER_00",
+          "start": 35.116,
+          "word": "same"
+        },
+        {
+          "end": 37.058,
+          "score": 0.865,
+          "speaker": "SPEAKER_00",
+          "start": 36.878,
+          "word": "for"
+        },
+        {
+          "end": 37.278,
+          "score": 0.92,
+          "speaker": "SPEAKER_00",
+          "start": 37.098,
+          "word": "this"
+        },
+        {
+          "end": 37.519,
+          "score": 0.853,
+          "speaker": "SPEAKER_00",
+          "start": 37.378,
+          "word": "one"
+        },
+        {
+          "end": 38.24,
+          "score": 0.627,
+          "speaker": "SPEAKER_00",
+          "start": 38.059,
+          "word": "and"
+        },
+        {
+          "end": 38.86,
+          "score": 0.855,
+          "speaker": "SPEAKER_00",
+          "start": 38.4,
+          "word": "basically"
+        },
+        {
+          "end": 39.962,
+          "score": 0.834,
+          "speaker": "SPEAKER_00",
+          "start": 39.882,
+          "word": "on"
+        },
+        {
+          "end": 40.102,
+          "score": 0.997,
+          "speaker": "SPEAKER_00",
+          "start": 40.002,
+          "word": "the"
+        },
+        {
+          "end": 40.442,
+          "score": 0.88,
+          "speaker": "SPEAKER_00",
+          "start": 40.142,
+          "word": "slave"
+        },
+        {
+          "end": 40.863,
+          "score": 0.93,
+          "speaker": "SPEAKER_00",
+          "start": 40.482,
+          "word": "machine"
+        },
+        {
+          "end": 41.043,
+          "score": 0.978,
+          "speaker": "SPEAKER_00",
+          "start": 40.923,
+          "word": "we"
+        },
+        {
+          "end": 41.263,
+          "score": 0.835,
+          "speaker": "SPEAKER_00",
+          "start": 41.063,
+          "word": "have"
+        },
+        {
+          "end": 41.964,
+          "score": 0.917,
+          "speaker": "SPEAKER_00",
+          "start": 41.784,
+          "word": "two"
+        },
+        {
+          "end": 42.425,
+          "score": 0.894,
+          "speaker": "SPEAKER_00",
+          "start": 42.024,
+          "word": "cards,"
+        },
+        {
+          "end": 42.765,
+          "score": 0.725,
+          "speaker": "SPEAKER_00",
+          "start": 42.645,
+          "word": "one"
+        },
+        {
+          "end": 42.946,
+          "score": 0.997,
+          "speaker": "SPEAKER_00",
+          "start": 42.805,
+          "word": "for"
+        },
+        {
+          "end": 43.386,
+          "score": 0.758,
+          "speaker": "SPEAKER_00",
+          "start": 43.066,
+          "word": "audio"
+        },
+        {
+          "end": 43.606,
+          "score": 0.881,
+          "speaker": "SPEAKER_00",
+          "start": 43.526,
+          "word": "and"
+        },
+        {
+          "end": 43.847,
+          "score": 0.88,
+          "speaker": "SPEAKER_00",
+          "start": 43.747,
+          "word": "one"
+        },
+        {
+          "end": 44.047,
+          "score": 0.944,
+          "speaker": "SPEAKER_00",
+          "start": 43.907,
+          "word": "for"
+        },
+        {
+          "end": 44.448,
+          "score": 0.672,
+          "speaker": "SPEAKER_00",
+          "start": 44.087,
+          "word": "video"
+        },
+        {
+          "end": 45.068,
+          "score": 0.936,
+          "speaker": "SPEAKER_00",
+          "start": 44.868,
+          "word": "so"
+        },
+        {
+          "end": 45.409,
+          "score": 0.756,
+          "speaker": "SPEAKER_00",
+          "start": 45.249,
+          "word": "they"
+        },
+        {
+          "end": 45.809,
+          "score": 0.817,
+          "speaker": "SPEAKER_00",
+          "start": 45.449,
+          "word": "developed"
+        },
+        {
+          "end": 46.21,
+          "score": 0.881,
+          "speaker": "SPEAKER_00",
+          "start": 45.849,
+          "word": "something"
+        },
+        {
+          "end": 46.37,
+          "score": 0.789,
+          "speaker": "SPEAKER_00",
+          "start": 46.27,
+          "word": "to"
+        },
+        {
+          "end": 46.951,
+          "score": 0.791,
+          "speaker": "SPEAKER_00",
+          "start": 46.41,
+          "word": "synchronize"
+        },
+        {
+          "end": 47.351,
+          "score": 0.893,
+          "speaker": "SPEAKER_00",
+          "start": 47.151,
+          "word": "these"
+        },
+        {
+          "end": 47.632,
+          "score": 0.92,
+          "speaker": "SPEAKER_00",
+          "start": 47.451,
+          "word": "two"
+        },
+        {
+          "end": 48.873,
+          "score": 0.929,
+          "speaker": "SPEAKER_00",
+          "start": 48.533,
+          "word": "cards"
+        },
+        {
+          "end": 49.534,
+          "score": 0.866,
+          "speaker": "SPEAKER_00",
+          "start": 49.093,
+          "word": "together"
+        },
+        {
+          "end": 49.955,
+          "score": 0.863,
+          "speaker": "SPEAKER_00",
+          "start": 49.834,
+          "word": "and"
+        },
+        {
+          "end": 50.796,
+          "score": 0.797,
+          "speaker": "SPEAKER_00",
+          "start": 50.635,
+          "word": "this"
+        },
+        {
+          "end": 50.916,
+          "score": 0.762,
+          "speaker": "SPEAKER_00",
+          "start": 50.856,
+          "word": "is"
+        },
+        {
+          "end": 51.276,
+          "score": 0.952,
+          "speaker": "SPEAKER_00",
+          "start": 50.936,
+          "word": "something"
+        },
+        {
+          "end": 51.476,
+          "score": 0.807,
+          "speaker": "SPEAKER_00",
+          "start": 51.316,
+          "word": "which"
+        },
+        {
+          "end": 51.657,
+          "score": 0.672,
+          "speaker": "SPEAKER_00",
+          "start": 51.577,
+          "word": "is"
+        },
+        {
+          "end": 52.678,
+          "score": 0.47,
+          "speaker": "SPEAKER_00",
+          "start": 52.498,
+          "word": "more"
+        },
+        {
+          "end": 52.718,
+          "score": 0.001,
+          "speaker": "SPEAKER_00",
+          "start": 52.698,
+          "word": "a"
+        },
+        {
+          "end": 53.139,
+          "score": 0.89,
+          "speaker": "SPEAKER_00",
+          "start": 52.758,
+          "word": "product"
+        },
+        {
+          "end": 53.539,
+          "score": 0.707,
+          "speaker": "SPEAKER_00",
+          "start": 53.359,
+          "word": "which"
+        },
+        {
+          "end": 53.719,
+          "score": 0.679,
+          "speaker": "SPEAKER_00",
+          "start": 53.619,
+          "word": "is"
+        },
+        {
+          "end": 54.04,
+          "score": 0.839,
+          "speaker": "SPEAKER_00",
+          "start": 53.779,
+          "word": "called"
+        },
+        {
+          "end": 55.161,
+          "score": 0.889,
+          "speaker": "SPEAKER_00",
+          "start": 54.48,
+          "word": "DirectShow"
+        },
+        {
+          "end": 57.604,
+          "score": 0.856,
+          "speaker": "SPEAKER_00",
+          "start": 57.424,
+          "word": "which"
+        },
+        {
+          "end": 57.985,
+          "score": 0.957,
+          "speaker": "SPEAKER_00",
+          "start": 57.704,
+          "word": "allows"
+        },
+        {
+          "end": 58.165,
+          "score": 0.907,
+          "speaker": "SPEAKER_00",
+          "start": 58.025,
+          "word": "you"
+        },
+        {
+          "end": 58.405,
+          "score": 0.789,
+          "speaker": "SPEAKER_00",
+          "start": 58.205,
+          "word": "to"
+        },
+        {
+          "end": 59.166,
+          "score": 0.787,
+          "speaker": "SPEAKER_00",
+          "start": 58.606,
+          "word": "synchronize"
+        },
+        {
+          "end": 59.547,
+          "score": 0.868,
+          "speaker": "SPEAKER_00",
+          "start": 59.347,
+          "word": "these"
+        },
+        {
+          "end": 59.827,
+          "score": 0.742,
+          "speaker": "SPEAKER_00",
+          "start": 59.627,
+          "word": "two"
+        },
+        {
+          "end": 60.268,
+          "score": 0.835,
+          "speaker": "SPEAKER_00",
+          "start": 59.907,
+          "word": "cards"
+        },
+        {
+          "end": 61.389,
+          "score": 0.899,
+          "speaker": "SPEAKER_00",
+          "start": 60.989,
+          "word": "together"
+        }
+      ]
+    }
+  ]
+}

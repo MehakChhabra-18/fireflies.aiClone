@@ -11,7 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import askfred, audio, exports, health, meetings, search
+from app.api.routes import annotations, askfred, audio, exports, health, meetings, notes, search
 from app.core.config import settings
 from app.database.migrations import apply_migrations
 from app.database.seed import seed_database
@@ -59,6 +59,8 @@ async def add_security_headers(request: Request, call_next):
 
 app.include_router(health.router, prefix="/api", tags=["api"])
 app.include_router(meetings.router, prefix="/api")
+app.include_router(notes.router, prefix="/api")
+app.include_router(annotations.router, prefix="/api")
 app.include_router(audio.router, prefix="/api")
 app.include_router(exports.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
