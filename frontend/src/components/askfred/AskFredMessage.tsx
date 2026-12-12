@@ -74,6 +74,9 @@ export function AskFredMessageItem({ message }: AskFredMessageProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[12px] font-medium text-ink-dim">AskFred</span>
           {copy ? <Badge tone={copy.tone}>{copy.label}</Badge> : null}
+          {answer?.model.startsWith("local-extractive") ? (
+            <Badge tone="warning">Local fallback</Badge>
+          ) : null}
           {answer ? (
             <span className="text-[11.5px] text-ink-faint">
               {answer.scope === "all" ? "Across all meetings" : "This meeting"}
@@ -100,6 +103,13 @@ export function AskFredMessageItem({ message }: AskFredMessageProps) {
           <p className="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-ink-faint">
             <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
             {copy.note}
+          </p>
+        ) : null}
+
+        {answer?.model.startsWith("local-extractive") ? (
+          <p className="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-warning">
+            <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+            Gemini was unavailable. This answer quotes retrieved transcript/notes text only.
           </p>
         ) : null}
 

@@ -1,4 +1,4 @@
-# Fireflies.ai Clone — Meeting Notes, Transcripts & Audio
+# Meetly - Meeting Notes, Transcripts & Audio
 
 A Fireflies.ai-inspired meeting intelligence application built for the Scaler SDE Full-Stack
 assignment. Two independent applications talk over HTTP:
@@ -6,7 +6,7 @@ assignment. Two independent applications talk over HTTP:
 - **`frontend/`** — Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS and Lucide icons
 - **`backend/`** — FastAPI, SQLAlchemy, SQLite and Pydantic, with Google Gemini for AI features
 
-> The product name in the interface is **Fireflies.ai Clone**. It is an original implementation and
+> The product name in the interface is **Meetly**. It is an original implementation and
 > is not affiliated with Fireflies.ai. The SQLite file is still called `backend/meetly.db` and a few
 > internal test scripts use `MEETLY_API`; those names are kept only so data and tooling from the
 > earlier phases keep working and are never shown in the UI.
@@ -33,10 +33,12 @@ assignment. Two independent applications talk over HTTP:
 - **Transcript import** from TXT, WebVTT and JSON, or pasted text, with preview and transactional
   persistence.
 - **Gemini summaries** validated with Pydantic, persisted with their action items and chapters, with
-  duplicate-safe regeneration that preserves user edits.
+  duplicate-safe regeneration that preserves user edits and a labelled local extractive fallback when
+  Gemini is unavailable.
 - **AskFred** grounded question answering over one meeting or the whole library, with validated
-  timestamped references that deep-link into the player. Completed chats appear in the sidebar,
-  where they can be reopened, pinned or deleted.
+  timestamped references that deep-link into the player and a labelled local extractive fallback when
+  Gemini is unavailable. Completed chats appear in the sidebar, where they can be reopened, pinned or
+  deleted.
 - **Exports** — transcript TXT, transcript WebVTT (measured timing only), summary Markdown and a
   formatted **PDF meeting packet** with metadata, summary, decisions, tasks, chapters, transcript
   and page numbers.
@@ -88,6 +90,15 @@ SQLAlchemy models → SQLite (backend/meetly.db)
 - Routes stay thin; business rules live in `app/services`.
 - Errors use one envelope: `{"detail": "..."}` with status codes `404`, `409`, `413`, `422`, `502`,
   `503`, `504` where appropriate.
+
+## Product research and audit
+
+- [FIREFLIES_RESEARCH.md](FIREFLIES_RESEARCH.md) — public Fireflies.ai product/workflow research.
+- [FIREFLIES_UI_AUDIT.md](FIREFLIES_UI_AUDIT.md) — page-by-page reference UI audit.
+- [ASSIGNMENT_REQUIREMENTS.md](ASSIGNMENT_REQUIREMENTS.md) — company requirement checklist.
+- [ASSIGNMENT_GAP_ANALYSIS.md](ASSIGNMENT_GAP_ANALYSIS.md) — feature matrix, verification evidence
+  and remaining gaps.
+- [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) — prioritized plan and approval gates.
 
 ## Project structure
 
@@ -226,11 +237,11 @@ npm start
 2. Put it in `backend/.env` as `GEMINI_API_KEY=...` (never in frontend code or Git).
 3. Leave `GEMINI_MODEL` empty to use `gemini-3.5-flash`, or set another model your key can use.
 4. Restart the backend. Without a key the app still works: seeded summaries display, imports work,
-   and only generate/AskFred report `503`.
+   and summary/AskFred requests use the clearly labelled local extractive fallback.
 
 Gemini's free tier is limited to **20 generate-content requests per day** per model/project. When
-that quota is exhausted the API returns `429 RESOURCE_EXHAUSTED`; this app maps it to a readable
-`502` and writes nothing.
+that quota is exhausted the API returns `429 RESOURCE_EXHAUSTED`; this app falls back to local
+extractive summary/AskFred output and labels it as a local fallback rather than pretending it is AI.
 
 ## Audio storage and playback
 
@@ -505,11 +516,10 @@ npm run lint
 npm run build
 ```
 
-Status at the time of the final report: all offline/mocked suites, the Phase 5/6/7 suites, the Notebook
-suite and the frontend checks pass. `phase4_smoke_test.py` reports **21 passed, 3 failed**, and those
-three are the live-Gemini checks failing on the free-tier daily quota (`429`, mapped to `502`). Live
-Gemini had passed earlier in the same session (`ai_live_check.py`, `askfred_live_check.py` 6/6 and
-32/32 Phase 4). See `FINAL_COMPLETION_REPORT.md` for the full table.
+Status at the time of the final report: all offline/mocked suites, the Phase 5/6/7/8 suites, the
+Notebook suite and the frontend checks pass. `phase4_smoke_test.py` now reports **32 passed, 0
+failed** because unavailable/quota-blocked Gemini requests use the labelled local extractive
+fallback. Live Gemini itself remains quota-blocked on the current free-tier key.
 
 ## Demo walkthrough
 
@@ -529,7 +539,8 @@ Gemini had passed earlier in the same session (`ai_live_check.py`, `askfred_live
    confirm the note appears with the timestamp link.
 9. **Notebook uploads** — open `/notebook/uploads`: search and create channels, click **Upload
    Meeting** to import a recording, and ask the inline Ask Fred panel about uploaded recordings.
-10. `/askfred` — ask a question scoped to one meeting or all meetings (needs Gemini quota).
+10. `/askfred` — ask a question scoped to one meeting or all meetings; Gemini is used when
+   available, otherwise the answer is labelled as a local extractive fallback.
 11. `/search?q=checkout` — inspect cross-meeting search hits.
 12. `/settings` — switch Dark/Light/System and confirm the choice survives a reload.
 13. **Assistant workspaces** — edit a Daily Brief, open Meeting Prep, claim the Scheduler booking
@@ -541,9 +552,9 @@ two AMI demos always use their real recordings.
 
 ## Known limitations
 
-1. **Live Gemini is quota-blocked on the current free-tier key** (20 requests/day). Offline behavior
-   and error mapping are fully tested; rerun the live scripts after the quota resets or use a key
-   with quota.
+1. **Live Gemini is quota-blocked on the current free-tier key** (20 requests/day). The application
+   now falls back to a clearly labelled local extractive summary/AskFred path, so the demo remains
+   usable; rerun the live scripts after quota resets or use a key with quota for true model output.
 2. **The AMI demo transcripts are automatic model output, not manually verified.** Recognition
    errors may exist; supplied words, labels and timestamps are preserved and sub-second values are
    rounded to the existing whole-second schema.

@@ -1,7 +1,7 @@
 # Phase 6 Report — PDF Export & Transcript Annotations
 
 Date: 12 December 2026  
-Project: Fireflies.ai Clone (`firefliesClone`)  
+Project: Meetly (`firefliesClone`)  
 Scope: PDF meeting export, transcript highlights and comments
 
 ---

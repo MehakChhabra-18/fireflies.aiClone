@@ -232,7 +232,7 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
         topMargin=17 * mm,
         bottomMargin=20 * mm,
         title=title,
-        author="Fireflies.ai Clone",
+        author="Meetly",
         subject="Meeting notes, action items and transcript",
     )
 
@@ -313,7 +313,7 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
     story.append(Spacer(1, 6))
     story.append(
         _p(
-            "Generated from the saved meeting data in Fireflies.ai Clone. "
+            "Generated from the saved meeting data in Meetly. "
             "AI summary text should be reviewed before it is acted on.",
             styles["muted"],
         )
@@ -323,7 +323,7 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
         canvas.saveState()
         canvas.setFont(FONT_REGULAR, 8)
         canvas.setFillColor(colors.HexColor("#6e6e79"))
-        canvas.drawString(18 * mm, 11 * mm, "Fireflies.ai Clone")
+        canvas.drawString(18 * mm, 11 * mm, "Meetly")
         canvas.drawRightString(A4[0] - 18 * mm, 11 * mm, f"Page {document.page}")
         canvas.restoreState()
 

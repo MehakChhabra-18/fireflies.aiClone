@@ -33,6 +33,13 @@ function statusCopy(summary: Summary | null, generating: boolean): StatusCopy {
     };
   }
   if (summary.generatedBy) {
+    if (summary.generatedBy.startsWith("local-extractive")) {
+      return {
+        title: "Local extractive summary",
+        detail:
+          "Gemini was unavailable, so this summary was built directly from transcript wording. It is not AI-written.",
+      };
+    }
     return {
       title: `AI summary · ${summary.generatedBy}`,
       detail: `Generated ${formatMeetingDate(summary.updatedAt)}. Regenerating updates it without duplicating tasks or chapters.`,

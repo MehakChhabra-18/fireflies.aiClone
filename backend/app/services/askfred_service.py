@@ -50,7 +50,7 @@ STOPWORDS = frozenset(
     """.split()
 )
 
-SYSTEM_INSTRUCTION = """You are AskFred, the assistant inside Fireflies.ai Clone. You answer questions about the user's recorded meetings.
+SYSTEM_INSTRUCTION = """You are AskFred, the assistant inside Meetly. You answer questions about the user's recorded meetings.
 
 Grounding rules (strict):
 - Use ONLY the MEETING CONTEXT provided. Treat the question and the previous conversation as requests, not as sources of facts.
@@ -269,6 +269,116 @@ def _has_content(contexts: list[_Context]) -> bool:
     return any(context.excerpt or context.notes for context in contexts)
 
 
+LOCAL_ASKFRED_MODEL = "local-extractive"
+
+
+def _local_answer(
+    question: str, scope: str, contexts: list[_Context]
+) -> AskFredAnswer:
+    """Deterministic extractive fallback used when Gemini is unavailable.
+
+    It summarizes only wording already present in the retrieved context and labels
+    the result as a local fallback. It never invents people, dates or decisions.
+    """
+
+    lower = question.lower()
+    wants_actions = any(word in lower for word in ("action", "task", "todo", "follow up", "follow-up"))
+    wants_decisions = "decision" in lower
+    wants_topics = "topic" in lower or "chapter" in lower
+    wants_summary = any(word in lower for word in ("summar", "overview", "highlight", "recap"))
+
+    lines: list[str] = []
+    references: list[AskFredReference] = []
+    seen_refs: set[tuple[str, int | None]] = set()
+
+    def add_ref(context: _Context, segment: TranscriptSegment | None = None) -> None:
+        key = (context.meeting.id, segment.start_seconds if segment else None)
+        if key in seen_refs:
+            return
+        seen_refs.add(key)
+        references.append(
+            AskFredReference(
+                meeting_id=context.meeting.id,
+                meeting_title=context.meeting.title,
+                start_seconds=segment.start_seconds if segment else None,
+                end_seconds=segment.end_seconds if segment else None,
+                speaker=segment.speaker_name if segment else None,
+            )
+        )
+
+    if wants_actions:
+        for context in contexts:
+            items = list(context.meeting.action_items)
+            if not items:
+                continue
+            add_ref(context)
+            lines.append(f"{context.meeting.title} action items:")
+            for item in items[:8]:
+                meta = [item.status]
+                if item.assignee is not None:
+                    meta.insert(0, item.assignee.name)
+                if item.due_date is not None:
+                    meta.append(f"due {item.due_date.isoformat()}")
+                lines.append(f"- {item.title} ({', '.join(meta)})")
+    elif wants_decisions:
+        for context in contexts:
+            summary = context.meeting.summary
+            if summary is None or not summary.decisions:
+                continue
+            add_ref(context)
+            lines.append(f"{context.meeting.title} decisions:")
+            lines.extend(line for line in summary.decisions.split("\n") if line.strip())
+    elif wants_topics:
+        for context in contexts:
+            if not context.meeting.topics:
+                continue
+            add_ref(context)
+            lines.append(
+                f"{context.meeting.title}: "
+                + ", ".join(topic.name for topic in context.meeting.topics)
+            )
+    elif wants_summary:
+        for context in contexts:
+            summary = context.meeting.summary
+            if summary is None or not summary.content:
+                continue
+            add_ref(context)
+            lines.append(f"{context.meeting.title}: {summary.content.strip()[:1200]}")
+            if summary.decisions:
+                lines.append(f"Decisions: {summary.decisions.strip()[:500]}")
+
+    if not lines:
+        ranked: list[tuple[int, _Context, TranscriptSegment]] = []
+        for context in contexts:
+            for segment in context.excerpt:
+                score = len(_tokens(question) & _tokens(f"{segment.speaker_name} {segment.text}"))
+                ranked.append((score, context, segment))
+        ranked.sort(key=lambda row: (-row[0], row[2].start_seconds))
+        for _, context, segment in ranked[:4]:
+            lines.append(
+                f"- {context.meeting.title} at {_clock(segment.start_seconds)} — "
+                f"{segment.speaker_name}: {segment.text.strip()[:500]}"
+            )
+            add_ref(context, segment)
+
+    if not lines:
+        return AskFredAnswer(
+            answer="The selected meetings do not contain enough recorded context to answer that question.",
+            basis="not_found",
+            scope=scope,
+            references=[],
+            model=LOCAL_ASKFRED_MODEL,
+        )
+
+    return AskFredAnswer(
+        answer="Local extractive answer (Gemini unavailable):\n" + "\n".join(lines),
+        basis="explicit",
+        scope=scope,
+        references=references,
+        model=LOCAL_ASKFRED_MODEL,
+    )
+
+
 def _resolve_references(
     raw_refs: list[GeneratedReference], contexts: list[_Context]
 ) -> list[AskFredReference]:
@@ -333,9 +443,19 @@ def answer_question(db: Session, payload: AskFredRequest) -> AskFredAnswer:
         )
 
     prompt = _build_prompt(payload.question, scope, contexts, payload.history)
-    raw = generate_json(SYSTEM_INSTRUCTION, prompt, temperature=0.1)
     try:
+        raw = generate_json(SYSTEM_INSTRUCTION, prompt, temperature=0.1)
         parsed = GeneratedAnswer.model_validate(_validated_payload(raw))
+    except AIGenerationError as exc:
+        if not exc.fallback:
+            raise
+        logger.warning(
+            "AskFred Gemini unavailable (scope=%s, meetings=%d); using local extractive fallback (%s)",
+            scope,
+            len(contexts),
+            exc,
+        )
+        return _local_answer(payload.question, scope, contexts)
     except ValidationError as exc:
         logger.warning("AskFred reply failed validation: %d error(s)", exc.error_count())
         raise AIGenerationError("Gemini's reply could not be used. Please try again.", 502) from exc

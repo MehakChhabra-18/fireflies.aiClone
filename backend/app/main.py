@@ -1,4 +1,4 @@
-"""Fireflies.ai Clone API entry point.
+"""Meetly API entry point.
 
 Run with:
 

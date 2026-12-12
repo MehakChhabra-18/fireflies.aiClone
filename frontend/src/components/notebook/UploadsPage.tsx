@@ -9,9 +9,10 @@ import {
   Plus,
   Scale,
   Sparkles,
+  UploadCloud,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
 
 import { useAskFred } from "@/hooks/useAskFred";
 import { useToast } from "@/components/common/Toast";
@@ -25,31 +26,6 @@ const SUGGESTIONS = [
   { id: "ideas", label: "Key ideas", icon: Sparkles },
   { id: "decisions", label: "Key decisions", icon: Scale },
 ];
-
-function UploadSkeleton() {
-  return (
-    <div className="flex flex-col items-center gap-3" aria-hidden>
-      <div className="flex h-[46px] w-full max-w-[336px] items-center gap-3 rounded-[8px] border border-line bg-elevated px-3">
-        <span className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-control text-[9px] font-semibold text-ink-faint">
-          K
-        </span>
-        <span className="app-skeleton h-2 w-24 rounded" />
-      </div>
-      <div className="flex h-[46px] w-full max-w-[416px] items-center gap-3 rounded-[8px] border border-line bg-elevated px-3">
-        <span className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-control text-[9px] font-semibold text-ink-faint">
-          A
-        </span>
-        <span className="app-skeleton h-2 w-24 rounded" />
-      </div>
-      <div className="flex h-[46px] w-full max-w-[336px] items-center gap-3 rounded-[8px] border border-line bg-elevated px-3">
-        <span className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-control text-[9px] font-semibold text-ink-faint">
-          R
-        </span>
-        <span className="app-skeleton h-2 w-24 rounded" />
-      </div>
-    </div>
-  );
-}
 
 function UploadsAskFredPanel() {
   const router = useRouter();
@@ -154,6 +130,11 @@ function UploadsAskFredPanel() {
               >
                 <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-faint">
                   {message.role === "user" ? "You" : "Fred"}
+                  {message.answer?.model.startsWith("local-extractive") ? (
+                    <span className="ml-2 rounded bg-warning/10 px-1.5 py-0.5 text-[9px] font-medium normal-case tracking-normal text-warning">
+                      Local fallback
+                    </span>
+                  ) : null}
                 </p>
                 <p className="whitespace-pre-wrap">{message.content}</p>
               </div>
@@ -227,37 +208,105 @@ function UploadsAskFredPanel() {
 }
 
 export function UploadsPage() {
+  const toast = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [initialAudio, setInitialAudio] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const acceptFile = (file: File) => {
+    const suffix = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (suffix !== "mp3" && suffix !== "wav") {
+      toast.error("Unsupported file", "Upload an MP3 or WAV recording.");
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Recording is too large", "The audio upload limit is 50 MB.");
+      return;
+    }
+    setInitialAudio(file);
+    setUploadOpen(true);
+  };
+
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) acceptFile(file);
+  };
 
   return (
     <div className="flex h-[calc(100dvh-72px)] w-full">
       <section className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-10">
-          <UploadSkeleton />
+        <div className="flex flex-1 items-center justify-center px-6 py-10">
+          <div className="w-full max-w-[900px]">
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+              className={cn(
+                "flex flex-col items-center rounded-xl border border-dashed px-6 py-14 text-center transition-colors",
+                dragging
+                  ? "border-accent bg-accent-soft/30"
+                  : "border-accent/35 bg-accent-soft/15",
+              )}
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-elevated text-accent-ink">
+                <UploadCloud className="h-6 w-6" strokeWidth={1.8} aria-hidden />
+              </span>
+              <h1 className="mt-6 text-[20px] font-semibold tracking-tight text-ink">
+                Upload audio recordings
+              </h1>
+              <p className="mt-2 max-w-[590px] text-[14px] leading-relaxed text-ink-faint">
+                Drag and drop an MP3 or WAV here, up to 50 MB. Transcripts can be imported from the
+                Meetings library.
+              </p>
 
-          <h1 className="mt-14 text-center text-[18px] font-semibold text-ink">
-            Upload audio or video recordings
-          </h1>
-          <p className="mt-2 max-w-[610px] text-center text-[14px] leading-relaxed text-ink-faint">
-            Up to 100 MB for video and 500 MB for audio. Supports MP3, MPGA, M4A, WAV, OGG, OGA,
-            OPUS, WEBA, AAC, FLAC, WMA, AMR, AIFF, AIF, CAF, MP4, M4V, MOV, WEBM, MKV, AVI, WMV,
-            3GP, MPEG, MPG.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="mt-8 flex h-[42px] w-full max-w-[600px] items-center justify-center gap-2 rounded-[7px] bg-[linear-gradient(145deg,#7c3aed,#6d28d9)] text-[14px] font-medium text-white transition-colors hover:bg-[#6d28d9]"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-            Upload Meeting
-          </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".mp3,.wav,audio/mpeg,audio/wav"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) acceptFile(file);
+                  event.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-7 flex h-10 items-center gap-2 rounded-md border border-line bg-elevated px-4 text-[13px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-control"
+              >
+                Browse Files
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  toast.info("Supported formats", "MP3 and WAV audio recordings up to 50 MB.")
+                }
+                className="mt-4 text-[12px] text-ink-faint underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink-dim"
+              >
+                Supported formats
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
       <UploadsAskFredPanel />
 
-      <ImportTranscriptModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
+      <ImportTranscriptModal
+        open={uploadOpen}
+        initialAudio={initialAudio}
+        onClose={() => {
+          setUploadOpen(false);
+          setInitialAudio(null);
+        }}
+      />
     </div>
   );
 }

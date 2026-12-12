@@ -89,7 +89,7 @@ export function AppRail({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         href="/"
         onClick={onNavigate}
-        aria-label="Fireflies home"
+        aria-label="Meetly home"
         className="app-rail-logo flex h-8 w-8 items-center justify-center"
       >
         <Logo size={32} />

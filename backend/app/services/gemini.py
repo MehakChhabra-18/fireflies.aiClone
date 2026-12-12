@@ -53,20 +53,24 @@ def _upstream_error(exc: Exception, model: str) -> AIGenerationError:
         return AIGenerationError(
             "Gemini rejected the API key. Check GEMINI_API_KEY in backend/.env and restart the server.",
             UPSTREAM_STATUS,
+            fallback=True,
         )
     if code == 404:
         return AIGenerationError(
             f"Gemini model '{model}' is unavailable for this API key. Set GEMINI_MODEL to a model you can use.",
             UPSTREAM_STATUS,
+            fallback=True,
         )
     if code == 429 or "RESOURCE_EXHAUSTED" in text:
         return AIGenerationError(
             "Gemini rate limit or quota exceeded. Wait a moment and try again.",
             UPSTREAM_STATUS,
+            fallback=True,
         )
     return AIGenerationError(
         "Gemini request failed. Check the API key, quota and GEMINI_MODEL, then try again.",
         UPSTREAM_STATUS,
+        fallback=True,
     )
 
 
@@ -78,6 +82,7 @@ def generate_json(system_instruction: str, prompt: str, temperature: float = 0.2
         raise AIGenerationError(
             "Gemini API key is not configured. Set GEMINI_API_KEY in backend/.env and restart the server.",
             503,
+            fallback=True,
         )
 
     model = model_name()
@@ -99,9 +104,15 @@ def generate_json(system_instruction: str, prompt: str, temperature: float = 0.2
     except Exception as exc:
         logger.exception("Gemini request failed (model=%s, type=%s)", model, type(exc).__name__)
         if _is_timeout(exc):
-            raise AIGenerationError("Gemini timed out. Please try again.", TIMEOUT_STATUS) from exc
+            raise AIGenerationError(
+                "Gemini timed out. Please try again.", TIMEOUT_STATUS, fallback=True
+            ) from exc
         raise _upstream_error(exc, model) from exc
 
     if not text or not text.strip():
-        raise AIGenerationError("Gemini returned an empty response. Please try again.", UPSTREAM_STATUS)
+        raise AIGenerationError(
+            "Gemini returned an empty response. Please try again.",
+            UPSTREAM_STATUS,
+            fallback=True,
+        )
     return text

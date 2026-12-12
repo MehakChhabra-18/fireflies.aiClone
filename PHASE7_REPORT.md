@@ -1,7 +1,7 @@
 # Phase 7 Report — Real AMI Meeting Corpus Demo Library
 
 Date: 12 December 2026  
-Project: Fireflies.ai Clone (`firefliesClone`)  
+Project: Meetly (`firefliesClone`)  
 Scope: two real, licensed AMI audio excerpts with matching automatic transcripts
 
 ---

@@ -66,25 +66,44 @@ export interface ImportTranscriptModalProps {
   open: boolean;
   onClose: () => void;
   onImported?: (meeting: Meeting) => void;
+  /** A recording chosen from the Uploads drop zone. */
+  initialAudio?: File | null;
 }
 
 /** Create a meeting from a transcript and/or recording: choose, preview, then import. */
-export function ImportTranscriptModal({ open, onClose, onImported }: ImportTranscriptModalProps) {
+export function ImportTranscriptModal({
+  open,
+  onClose,
+  onImported,
+  initialAudio = null,
+}: ImportTranscriptModalProps) {
   if (!open) return null;
-  return <ImportTranscriptDialog onClose={onClose} onImported={onImported} />;
+  return (
+    <ImportTranscriptDialog
+      onClose={onClose}
+      onImported={onImported}
+      initialAudio={initialAudio}
+    />
+  );
 }
 
-function ImportTranscriptDialog({ onClose, onImported }: Omit<ImportTranscriptModalProps, "open">) {
+function ImportTranscriptDialog({
+  onClose,
+  onImported,
+  initialAudio = null,
+}: Omit<ImportTranscriptModalProps, "open">) {
   const router = useRouter();
   const toast = useToast();
 
   const [source, setSource] = useState<Source>("file");
   const [file, setFile] = useState<LoadedTranscriptFile | null>(null);
   const [pasted, setPasted] = useState("");
-  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(initialAudio);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [format, setFormat] = useState<TranscriptFormat>("auto");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(
+    initialAudio ? initialAudio.name.replace(/\.[^.]+$/, "") : "",
+  );
   const [startsAt, setStartsAt] = useState("");
   const [duration, setDuration] = useState("30");
   const [participantsText, setParticipantsText] = useState("");

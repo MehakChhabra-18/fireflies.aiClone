@@ -92,7 +92,7 @@ export function SchedulerPage() {
       )}
 
       <p className="mt-8 text-[13px] text-ink-faint">
-        Read only, Fireflies asks before it writes anything.
+        Read only, Meetly asks before it writes anything.
       </p>
 
       <div className="mt-8 w-full max-w-[360px] rounded-xl border border-line bg-elevated p-4">

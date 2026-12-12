@@ -1,1 +1,1 @@
-"""Fireflies.ai Clone backend package."""
+"""Meetly backend package."""

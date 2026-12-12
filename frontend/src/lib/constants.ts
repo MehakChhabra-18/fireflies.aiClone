@@ -26,7 +26,7 @@ import {
 } from "@/components/sidebar/RailIcons";
 import type { NavItem, NavIcon } from "@/types/nav";
 
-export const APP_NAME = "Fireflies.ai Clone";
+export const APP_NAME = "Meetly";
 
 /**
  * Placeholder identity shown in the top bar until authentication ships.
@@ -42,9 +42,9 @@ export const RAIL_NAV: NavItem[] = [
   { label: "Home", href: "/", icon: RailHomeIcon, activeMatch: "/" },
   {
     label: "Meetings",
-    href: "/notebook/uploads",
+    href: "/meetings",
     icon: RailVideoIcon,
-    activeMatch: ["/meetings", "/notebook/uploads"],
+    activeMatch: "/meetings",
   },
   { label: "AskFred", href: "/askfred", icon: RailRobotIcon, activeMatch: "/askfred" },
   {
@@ -55,7 +55,7 @@ export const RAIL_NAV: NavItem[] = [
   },
   { label: "Search", href: "/search", icon: RailSparkleIcon, activeMatch: "/search" },
   { label: "Analytics", href: "/analytics", icon: RailWaveIcon, activeMatch: "/analytics" },
-  { label: "Notebook", href: "/notebook/uploads", icon: RailBriefcaseIcon },
+  { label: "Notebook", href: "/notebook/uploads", icon: RailBriefcaseIcon, activeMatch: "/notebook/uploads" },
   { label: "AI note", href: "/notebook", icon: RailBoltIcon },
 ];
 

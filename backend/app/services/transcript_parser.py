@@ -1,4 +1,4 @@
-"""Parsers for imported transcripts: plain text, WebVTT and Fireflies.ai Clone JSON.
+"""Parsers for imported transcripts: plain text, WebVTT and Meetly JSON.
 
 Every parser returns the same `ParsedTranscript`. Text is never dropped: unlabelled
 lines are attached to the previous speaker turn, and cues without text are reported

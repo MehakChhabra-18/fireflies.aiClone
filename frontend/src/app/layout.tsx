@@ -18,11 +18,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "fireflies.ai Clone — Meeting notes & transcription",
-    template: "%s · Fireflies.ai Clone",
+    default: "Meetly - Meeting notes & transcription",
+    template: "%s - Meetly",
   },
   description:
-    "Fireflies.ai Clone captures, transcribes and summarizes your meetings, with grounded AI answers and real audio playback.",
+    "Meetly captures, transcribes and summarizes your meetings, with grounded AI answers and real audio playback.",
 };
 
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("fireflies-theme")||"system";var d=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t==="system"?d:t;}catch(e){}})();`;

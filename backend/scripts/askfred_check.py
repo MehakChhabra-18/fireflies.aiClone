@@ -62,6 +62,20 @@ def expect_status(fn, status: int, label: str) -> None:
     check(label, False, "(no error raised)")
 
 
+def expect_local_fallback(fn, label: str) -> None:
+    try:
+        result = fn()
+    except Exception as exc:  # noqa: BLE001 - this helper reports any unexpected failure
+        check(label, False, f"(raised {type(exc).__name__}: {exc})")
+        return
+    check(
+        label,
+        result.model == askfred_service.LOCAL_ASKFRED_MODEL
+        and result.answer.startswith("Local extractive answer"),
+        f"(model={result.model})",
+    )
+
+
 init_db()
 apply_migrations()
 seed_database()
@@ -239,30 +253,25 @@ real_generate = gemini.generate_json
 askfred_service.generate_json = real_generate  # type: ignore[assignment]
 
 _FakeClient.error = TimeoutError("socket timed out")
-expect_status(lambda: ask("Q?", meeting_id=first_id), 504, "Gemini timeout â†’ 504")
+expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "Gemini timeout -> local fallback")
 
 _FakeClient.error = _FakeAPIError(400, "API key not valid. Please pass a valid API key.")
-expect_status(lambda: ask("Q?", meeting_id=first_id), 502, "invalid API key â†’ 502")
-try:
-    ask("Q?", meeting_id=first_id)
-except AIGenerationError as exc:
-    check("invalid key message does not echo the key", "rejected the API key" in exc.message and "AQ" not in exc.message)
+expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "invalid API key -> local fallback")
+result = ask("Q?", meeting_id=first_id)
+check("invalid key message does not echo the key", "AQ" not in result.answer)
 
 _FakeClient.error = _FakeAPIError(404, "models/x is not found")
-try:
-    ask("Q?", meeting_id=first_id)
-except AIGenerationError as exc:
-    check("unavailable model message names the configured model", "unavailable" in exc.message and gemini.model_name() in exc.message)
+expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "unavailable model -> local fallback")
 
 _FakeClient.error = _FakeAPIError(500, "internal")
-expect_status(lambda: ask("Q?", meeting_id=first_id), 502, "generic Gemini failure â†’ 502")
+expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "generic Gemini failure -> local fallback")
 
 gemini.genai = original_genai  # type: ignore[assignment]
 
 print("== missing API key ==")
 saved_key = settings.gemini_api_key
 settings.gemini_api_key = ""
-expect_status(lambda: ask("Q?", meeting_id=first_id), 503, "missing key â†’ 503")
+expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "missing key -> local fallback")
 settings.gemini_api_key = saved_key
 
 print()

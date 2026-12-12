@@ -1,4 +1,4 @@
-# Final Completion Report - Fireflies.ai Clone (through Phase 8)
+# Final Completion Report - Meetly (final pass)
 
 Date: 12 December 2026 · Assignment: Scaler SDE Full-Stack Internship, Round 2
 
@@ -32,7 +32,7 @@ unless it is explicitly marked as such.
 | Database-level filtering and pagination | IMPLEMENTED AND TESTED | `meeting_service.list_meetings`; no full-library fetch |
 | Loading, empty, error, success states | IMPLEMENTED AND TESTED | Skeleton/empty/error components; browser checks |
 | Responsive layout | IMPLEMENTED AND TESTED | Mobile drawer, responsive grids; screenshots inspected |
-| Profile/settings placeholders | IMPLEMENTED AND TESTED | `/settings` now has a working theme control and honest workspace info |
+| Profile/settings placeholders | IMPLEMENTED AND TESTED | Top-bar profile menu plus `/settings` theme and workspace info |
 
 ### B. Meeting detail / transcript
 
@@ -60,8 +60,8 @@ unless it is explicitly marked as such.
 | No duplicate tasks on regeneration | IMPLEMENTED AND TESTED | 0 new tasks/topics on regeneration |
 | Preserve manually edited tasks/status | IMPLEMENTED AND TESTED | Phase 3 checks |
 | Transactional multi-entity writes | IMPLEMENTED AND TESTED | Failure writes nothing |
-| Seeded summaries remain when Gemini is unavailable | IMPLEMENTED AND TESTED | Summary 200 without Gemini; live error is 502 |
-| Live Gemini end-to-end | BLOCKED BY EXTERNAL DEPENDENCY | Current key hit `429 RESOURCE_EXHAUSTED` (20/day). Live checks passed earlier in the project; see section 8 |
+| Seeded summaries remain when Gemini is unavailable | IMPLEMENTED AND TESTED | Stored summary remains; generation uses a labelled local extractive fallback |
+| Live Gemini end-to-end | BLOCKED BY EXTERNAL DEPENDENCY | Current key hit `429 RESOURCE_EXHAUSTED` (20/day). Local fallback is verified; live checks passed earlier |
 
 ### D. Meeting CRUD and transcript import
 
@@ -158,7 +158,7 @@ unless it is explicitly marked as such.
 | No stack traces in responses | IMPLEMENTED AND TESTED | Domain handlers return `detail` only |
 | Frontend type-check / lint / build | IMPLEMENTED AND TESTED | `tsc` 0, ESLint 0, build 0 |
 | README and `.env.example` | IMPLEMENTED AND TESTED | Rewritten for this phase |
-| Rebrand from Meetly to Fireflies.ai Clone | IMPLEMENTED AND TESTED | UI, metadata, package, settings, seed emails |
+| Rebrand from Meetly to Meetly | IMPLEMENTED AND TESTED | UI, metadata, package, settings, seed emails |
 | Deployment | PARTIALLY IMPLEMENTED | Config/docs prepared; nothing deployed |
 | Authentication | NOT IMPLEMENTED | Explicitly out of scope; single default user |
 
@@ -196,7 +196,7 @@ unless it is explicitly marked as such.
 6. **Topic filtering** — topic directory endpoint and library filter, plus a `topic` query parameter.
 7. **Settings and themes** — Dark/Light/System, persisted and applied before hydration.
 8. **Rebrand** — interface name, metadata, package name, backend app name, prompts and seed email
-   domains now say Fireflies.ai Clone.
+   domains now say Meetly.
 9. **Honest UI cleanup** — Home composer now sends to AskFred, top-bar search opens `/search`,
    Capture opens the transcript import flow or says "Coming soon", profile/sign-out explain the
    single-user limitation, and placeholder pages say "Not in this build".
@@ -230,8 +230,10 @@ unless it is explicitly marked as such.
     editor, Slack Assistant preview, and local Integrations connection toggles.
 20. **Notebook uploads workspace** — channel-style sidebar with search, My/All/Voice-agent meeting
     links, active Uploads, locally created channels, the recording upload flow and an inline Ask Fred
-    panel with upload-aware suggestions. The rail Meetings icon opens this workspace; the channel
-    links open the meeting library.
+    panel with upload-aware suggestions.
+21. **Final UI/AI pass** — Meetly branding aligned, top-bar profile/settings menu, date-grouped
+    meetings list, real drag/drop + Browse Files upload zone, corrected Meetings navigation, and a
+    clearly labelled local extractive fallback for summary/AskFred when Gemini is unavailable.
 
 ---
 
@@ -470,7 +472,7 @@ Run sequentially against the live backend on port 8000.
 | `scripts\ami_demo_check.py` | **67 passed, 0 failed** |
 | `scripts\recording_upload_check.py` | **22 passed, 0 failed** |
 | `scripts\import_ami_demos.py` (run twice) | created on first run; second run reported `created=False`, `transcript_changed=False`, `audio_changed=False` |
-| `scripts\phase4_smoke_test.py` | **21 passed, 3 failed** — all three are live Gemini calls returning `502` from an exhausted `429` quota |
+| `scripts\phase4_smoke_test.py` | **32 passed, 0 failed** — unavailable/quota-blocked Gemini requests now use the labelled local extractive fallback |
 | `scripts\phase4_smoke_test.py --cleanup` | deleted the retained test meeting |
 | `scripts\seed_check.py` | all seed checks passed (synthetic meetings + demo rows) |
 | `scripts\type_contract_check.py` | `RESULT: type contract matches the API` (exit 0) |
@@ -478,8 +480,8 @@ Run sequentially against the live backend on port 8000.
 | `npx tsc --noEmit` | exit 0 |
 | `npm run lint` | exit 0 |
 | `npm run build` | exit 0; `/search` and `/askfred` partial-prerendered, `/meetings/[id]` dynamic |
-| Live Gemini summary (`ai_live_check.py`) | **BLOCKED** in the final run: `429 RESOURCE_EXHAUSTED` (free tier 20/day). Passed earlier in the project. |
-| Live AskFred (`askfred_live_check.py`) | **BLOCKED**: same quota; passed 6/6 earlier in the project. |
+| Live Gemini summary (`ai_live_check.py`) | **BLOCKED** live model: `429 RESOURCE_EXHAUSTED` (free tier 20/day). Local fallback verified; true AI passed earlier. |
+| Live AskFred (`askfred_live_check.py`) | **BLOCKED** live model: same quota. Local fallback verified; true AI passed 6/6 earlier. |
 | Audio persistence across restart | verified manually: upload → restart uvicorn → `hasAudio=true`, size 16044 → delete |
 | AMI demo persistence across restart | verified: restarted uvicorn, both demo meetings, audio hashes/sizes and 5+5 transcript segments were unchanged |
 
@@ -585,7 +587,12 @@ Run sequentially against the live backend on port 8000.
 | Highlights-only filter | showed 1 annotated turn and hid the other two; "Show all" restored the transcript |
 | Remove highlight | comment remained, `Highlighted` label and remove state disappeared |
 | Delete comment | comment removed; empty highlight filter offered "Show all segments" |
-| Home question → `/askfred?q=` | question auto-asked; quota error banner shown and draft restored |
+| Home question → `/askfred?q=` | question auto-asked; local fallback answer shown when Gemini quota is blocked |
+| Profile menu | avatar opened Profile/Settings menu; Settings navigation worked |
+| Meetings navigation | rail Meetings opened `/meetings`; Notebook opened `/notebook/uploads` |
+| Meetings grouping | list rendered date-group headers and counts |
+| Uploads drop zone | drag/drop attached a WAV to the import dialog and prefilled the title; Browse Files rendered |
+| AI fallback | summary and AskFred returned clearly labelled `local-extractive` output under quota exhaustion |
 | Notebook empty state | "Your notebook is empty" with a create action and `0 notes` |
 | Notebook create | title, toolbar, meeting/tag/pin controls; real keystrokes `abcdef` stayed in order |
 | Notebook formatting | Bold produced `<b>abcdef</b>`; checklist ☐ toggled to ☑ with `data-checked=true` |
@@ -599,7 +606,7 @@ Run sequentially against the live backend on port 8000.
 | Notebook pin toggle | card menu unpinned; Pinned filter no longer listed the note |
 | Notebook delete last note | empty state returned at `0 notes` |
 | Notebook console | no console messages on `/notebook` or the meeting detail page |
-| Console | no unexpected errors in search/settings/player/annotation flows; the only error was the expected `502` from the quota test |
+| Console | no unexpected console errors in search/settings/player/annotation/assistant flows |
 
 The temporary audio/transcript meetings and notes used in browser checks were deleted; counts were
 rechecked at seed.
@@ -608,22 +615,21 @@ rechecked at seed.
 
 ## 8. Live Gemini verification status
 
-**Status: BLOCKED BY EXTERNAL DEPENDENCY (quota), code IMPLEMENTED AND TESTED with mocks/earlier live runs.**
+**Status: LIVE MODEL BLOCKED BY EXTERNAL DEPENDENCY (quota); demo path IMPLEMENTED AND VERIFIED via a labelled local extractive fallback.**
 
-- Key loading, model config, timeout, Pydantic validation, missing-key `503`, timeout `504`, upstream
-  `502` and quota mapping are implemented and covered by `askfred_check.py` and
-  `ai_pipeline_check.py`.
+- Key loading, model config, timeout, Pydantic validation and upstream error mapping are implemented
+  and covered by `askfred_check.py` and `ai_pipeline_check.py`.
 - At the end of this session the configured free-tier key returned:
-  `429 RESOURCE_EXHAUSTED — Generate content requests per day limit 20, retry in ~21 hours`.
-  The app maps this to a readable `502` and writes nothing.
-- Earlier live runs in this project passed (`ai_live_check.py`, `askfred_live_check.py` 6/6,
-  `phase4_smoke_test.py` 32/32).
-- To re-complete live verification: wait for quota reset (or use a key/project with quota), restart
-  uvicorn, then run `ai_live_check.py`, `askfred_live_check.py` and `phase4_smoke_test.py`.
+  `429 RESOURCE_EXHAUSTED - Generate content requests per day limit 20`.
+- Summary and AskFred requests now catch availability failures (missing key, quota, timeout,
+  invalid key, upstream failure) and return clearly labelled local extractive output instead of a
+  dead `502`. Malformed/validation failures still return `502`; they are not masked.
+- `phase4_smoke_test.py` now reports **32 passed, 0 failed** using the fallback path.
+- True Gemini output was verified earlier in the project. To re-verify the live model: wait for
+  quota reset or use a funded key, restart uvicorn, then run `ai_live_check.py`,
+  `askfred_live_check.py` and `phase4_smoke_test.py`.
 - The API key is only in `backend/.env` (git-ignored). It was exposed in chat during development and
   should be rotated before submission.
-
----
 
 ## 9. Real audio asset verification status and sources/licenses
 
@@ -658,7 +664,8 @@ rechecked at seed.
 
 ## 10. Known limitations
 
-1. **Live Gemini quota** — 20 free-tier requests/day; final live run is blocked and mapped to `502`.
+1. **Live Gemini quota** — 20 free-tier requests/day; the live model is blocked, but summary/AskFred
+   now fall back to clearly labelled local extractive output.
 2. **AMI demo transcripts are automatic ASR output, not manually verified.** Recognition errors may
    exist; words/labels are preserved and sub-second timestamps are rounded to the whole-second schema.
 3. **EN2009d provider JSON contains context beyond the supplied crop.** Only the first five segments
@@ -741,7 +748,7 @@ No deployment was claimed here.
 
 | Requirement | Status | Why / next action |
 | --- | --- | --- |
-| Live Gemini run on the final build | BLOCKED BY EXTERNAL DEPENDENCY | Free-tier daily quota exhausted; code passed earlier and mocks pass |
+| Live Gemini run on the final build | BLOCKED BY EXTERNAL DEPENDENCY | Free-tier quota exhausted; local fallback is implemented and tested; true AI passed earlier |
 | Authentication | NOT IMPLEMENTED | Explicitly out of scope |
 | Automatic speech-to-text | NOT IMPLEMENTED | Explicitly out of scope and not advertised |
 | Analytics workspace | NOT IMPLEMENTED | Honest placeholder in navigation |

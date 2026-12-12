@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Fireflies.ai Clone design tokens — dark charcoal surfaces, purple accent.
+   Meetly design tokens — dark charcoal surfaces, purple accent.
    Tailwind v4 maps every --color-* token to a utility (bg-*, text-*, border-*).
    --------------------------------------------------------------------------- */
 @theme {

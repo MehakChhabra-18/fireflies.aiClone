@@ -63,7 +63,7 @@ export function RecentMeetings() {
           <EmptyState
             icon={CalendarDays}
             title="No meetings yet"
-            description="Import a transcript or create a meeting and Fireflies.ai Clone will keep its notes, decisions and action items in one place."
+            description="Import a transcript or create a meeting and Meetly will keep its notes, decisions and action items in one place."
             action={
               <Link
                 href="/meetings?import=1"

@@ -10,7 +10,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Runtime settings for the Fireflies.ai Clone backend."""
+    """Runtime settings for the Meetly backend."""
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_ROOT / ".env"),
@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Fireflies.ai Clone API"
+    app_name: str = "Meetly API"
     app_version: str = "1.0.0"
     environment: str = "development"
 

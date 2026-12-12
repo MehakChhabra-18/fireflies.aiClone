@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 # Well under the model's context window; long meetings are rejected rather than truncated.
 MAX_TRANSCRIPT_CHARS = 400_000
 
-SYSTEM_INSTRUCTION = """You are the meeting intelligence engine behind Fireflies.ai Clone.
+SYSTEM_INSTRUCTION = """You are the meeting intelligence engine behind Meetly.
 Analyse the meeting transcript you are given and respond with one JSON object.
 
 Strict rules:
@@ -162,6 +162,148 @@ def _bullets(items: list[str]) -> str | None:
     """Store lists as '- item' lines, matching the format of seeded summaries."""
 
     return "\n".join(f"- {item}" for item in items) if items else None
+
+
+LOCAL_SUMMARY_MODEL = "local-extractive"
+_DECISION = re.compile(
+    r"\b(decided|decision|agreed|approved|approve|go with|let's|we will|we'll|sign off|signed off)\b",
+    re.IGNORECASE,
+)
+_NEXT_STEP = re.compile(
+    r"\b(next step|follow up|follow-up|need to|needs to|should|will send|will review|"
+    r"will prepare|will schedule|action item|revisit|circle back|by (?:monday|tuesday|wednesday|"
+    r"thursday|friday|saturday|sunday))\b",
+    re.IGNORECASE,
+)
+_ACTION = re.compile(
+    r"\b(send|prepare|review|schedule|follow up|follow-up|fix|build|ship|update|"
+    r"confirm|share|draft|investigate|check|complete|assign|create|move|test|verify)\b",
+    re.IGNORECASE,
+)
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in _SENTENCE_SPLIT.split(text) if part.strip()]
+
+
+def _extract_sentences(
+    segments: list[TranscriptSegment], pattern: re.Pattern[str], limit: int
+) -> list[str]:
+    found: list[str] = []
+    for segment in segments:
+        for sentence in _sentences(segment.text):
+            if pattern.search(sentence) and sentence not in found:
+                found.append(sentence[:500])
+                if len(found) >= limit:
+                    return found
+    return found
+
+
+def _local_topics(
+    db: Session, meeting: Meeting, segments: list[TranscriptSegment], transcript_length: int
+) -> list[GeneratedTopic]:
+    existing = db.execute(
+        select(Topic.name, meeting_topics.c.start_seconds, meeting_topics.c.end_seconds)
+        .join(meeting_topics, meeting_topics.c.topic_id == Topic.id)
+        .where(meeting_topics.c.meeting_id == meeting.id)
+        .order_by(meeting_topics.c.start_seconds.asc())
+    ).all()
+    topics: list[GeneratedTopic] = []
+    for name, start, end in existing:
+        if start is None or end is None or end <= start:
+            continue
+        topics.append(
+            GeneratedTopic(
+                name=name,
+                description=None,
+                start_seconds=max(0, start),
+                end_seconds=min(end, transcript_length),
+            )
+        )
+    if topics:
+        return topics
+
+    labels = ["opening discussion", "main discussion", "closing discussion"]
+    chunk_size = max(1, len(segments) // 3)
+    chunks = [segments[index : index + chunk_size] for index in range(0, len(segments), chunk_size)]
+    for index, chunk in enumerate(chunks[:3]):
+        if not chunk:
+            continue
+        start = max(0, chunk[0].start_seconds)
+        end = min(transcript_length, chunk[-1].end_seconds)
+        if end <= start:
+            end = min(transcript_length, start + 1)
+        if end <= start:
+            continue
+        topics.append(
+            GeneratedTopic(
+                name=labels[index] if len(chunks) >= 3 else f"discussion {index + 1}",
+                description=None,
+                start_seconds=start,
+                end_seconds=end,
+            )
+        )
+    return topics
+
+
+def _local_intelligence(
+    db: Session,
+    meeting: Meeting,
+    segments: list[TranscriptSegment],
+    participants_by_name: dict[str, Participant],
+    transcript_length: int,
+) -> GeneratedMeetingIntelligence:
+    """Deterministic extractive fallback used when Gemini is unavailable.
+
+    It never invents facts: it quotes/condenses the transcript and reuses existing
+    topic chapters. The summary is explicitly labelled as local, not Gemini output.
+    """
+
+    opening = " ".join(segment.text.strip() for segment in segments[:2])
+    overview = (
+        f"Local extractive summary (AI unavailable). {meeting.title}: "
+        f"{opening}"
+    )[:3900]
+    decisions = _extract_sentences(segments, _DECISION, 4)
+    next_steps = _extract_sentences(segments, _NEXT_STEP, 4)
+
+    action_items: list[GeneratedActionItem] = []
+    for segment in segments:
+        for sentence in _sentences(segment.text):
+            if not _ACTION.search(sentence):
+                continue
+            title = sentence.strip().lstrip("-•* ")[:240]
+            if not title or any(names_match(title, item.title) for item in action_items):
+                continue
+            assignee = (
+                segment.speaker_name
+                if segment.speaker_name.strip().lower() in participants_by_name
+                else None
+            )
+            action_items.append(
+                GeneratedActionItem(
+                    title=title,
+                    description=None,
+                    assignee=assignee,
+                    due_date=None,
+                )
+            )
+            if len(action_items) >= 5:
+                break
+        if len(action_items) >= 5:
+            break
+
+    if not next_steps:
+        next_steps = [item.title for item in action_items[:3]]
+
+    return GeneratedMeetingIntelligence(
+        overview=overview,
+        decisions=decisions,
+        next_steps=next_steps,
+        action_items=action_items,
+        topics=_local_topics(db, meeting, segments, transcript_length),
+    )
 
 
 def _apply_summary(
@@ -382,8 +524,28 @@ def generate_meeting_intelligence(db: Session, meeting_id: str) -> MeetingIntell
     )
 
     model = _model_name()
-    raw = _call_gemini(prompt)
-    parsed = parse_model_output(raw)
+    try:
+        raw = _call_gemini(prompt)
+        parsed = parse_model_output(raw)
+    except AIGenerationError as exc:
+        if not exc.fallback:
+            raise
+        logger.warning(
+            "Gemini summary unavailable for meeting %s; using local extractive fallback (%s)",
+            meeting_id,
+            exc,
+        )
+        participants_by_name = {
+            participant.name.strip().lower(): participant for participant in participants
+        }
+        parsed = _local_intelligence(
+            db,
+            meeting,
+            segments,
+            participants_by_name,
+            transcript_length,
+        )
+        model = LOCAL_SUMMARY_MODEL
     participants_by_name = {participant.name.strip().lower(): participant for participant in participants}
 
     try:

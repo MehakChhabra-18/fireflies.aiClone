@@ -1,13 +1,15 @@
 "use client";
 
-import { Bell, ChevronDown, Menu, Monitor, Search, Upload, Video } from "lucide-react";
+import { Bell, ChevronDown, Menu, Monitor, Search, Settings, Upload, User, Video } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Avatar } from "@/components/common/Avatar";
 import { Dropdown } from "@/components/common/Dropdown";
 import { Modal } from "@/components/common/Modal";
 import { SearchInput } from "@/components/common/SearchInput";
 import { useToast } from "@/components/common/Toast";
+import { CURRENT_USER } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 
 export interface TopBarProps {
@@ -166,6 +168,51 @@ export function TopBar({ onOpenNav }: TopBarProps) {
                 className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
                 aria-hidden
               />
+            </button>
+          )}
+        />
+
+        <Dropdown
+          align="end"
+          width={236}
+          items={[
+            {
+              id: "profile",
+              label: "Profile",
+              icon: User,
+              onSelect: () =>
+                toast.info(
+                  "Single-user demo",
+                  "Authentication and profiles are outside this build's scope.",
+                ),
+            },
+            {
+              id: "settings",
+              label: "Settings",
+              icon: Settings,
+              onSelect: () => router.push("/settings"),
+            },
+          ]}
+          footer={
+            <div className="flex items-center gap-2.5 px-2.5 py-2">
+              <Avatar name={CURRENT_USER.name} size="sm" />
+              <div className="min-w-0">
+                <p className="truncate text-[12.5px] font-medium text-ink">{CURRENT_USER.name}</p>
+                <p className="truncate text-[11.5px] text-ink-faint">{CURRENT_USER.email}</p>
+              </div>
+            </div>
+          }
+          trigger={({ ref, onClick, "aria-expanded": expanded, "aria-controls": controls }) => (
+            <button
+              ref={ref}
+              type="button"
+              onClick={onClick}
+              aria-expanded={expanded}
+              aria-controls={controls}
+              aria-label="Open profile menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-elevated"
+            >
+              <Avatar name={CURRENT_USER.name} size="sm" />
             </button>
           )}
         />

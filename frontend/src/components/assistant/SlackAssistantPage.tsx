@@ -20,7 +20,7 @@ export function SlackAssistantPage() {
     if (!command.trim()) return;
     toast.info(
       "Connect Slack",
-      "Install the Fireflies Slack app to run commands in a workspace.",
+      "Install the Meetly Slack app to run commands in a workspace.",
     );
     setCommand("");
   };
@@ -36,7 +36,7 @@ export function SlackAssistantPage() {
             <div className="min-w-0">
               <p className="text-[12px] font-semibold text-ink">Sam</p>
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-dim">
-                <span className="text-[#7db6f7]">@Fireflies</span> summarize the conversation
+                <span className="text-[#7db6f7]">@Meetly</span> summarize the conversation
               </p>
             </div>
           </div>
@@ -46,7 +46,7 @@ export function SlackAssistantPage() {
               <SlackIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-semibold text-ink">Fireflies</p>
+              <p className="text-[12px] font-semibold text-ink">Meetly</p>
               <p className="mt-1 text-[12.5px] font-medium text-ink-dim">
                 Summary of the thread
               </p>
@@ -67,7 +67,7 @@ export function SlackAssistantPage() {
           <input
             value={command}
             onChange={(event) => setCommand(event.target.value)}
-            placeholder="@Fireflies Recap this thread"
+            placeholder="@Meetly Recap this thread"
             aria-label="Slack command"
             className="min-w-0 flex-1 bg-transparent text-[12px] text-ink outline-none placeholder:text-ink-faint"
           />
@@ -87,10 +87,10 @@ export function SlackAssistantPage() {
       </div>
 
       <h1 className="mt-5 text-[20px] font-semibold tracking-tight text-ink">
-        Bring Fireflies into Slack
+        Bring Meetly into Slack
       </h1>
       <p className="mt-2 max-w-md text-[14px] leading-relaxed text-ink-dim">
-        Tag <span className="text-ink">@ Fireflies</span>. Get answers, summaries, and more.
+        Tag <span className="text-ink">@Meetly</span>. Get answers, summaries, and more.
       </p>
 
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
