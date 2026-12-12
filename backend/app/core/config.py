@@ -1,0 +1,67 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """Runtime settings for the Fireflies.ai Clone backend."""
+
+    model_config = SettingsConfigDict(
+        env_file=str(BACKEND_ROOT / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Fireflies.ai Clone API"
+    app_version: str = "1.0.0"
+    environment: str = "development"
+
+    # CORS
+    allowed_origins: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
+    # Database (the filename is kept from earlier phases so existing data survives;
+    # it is an internal detail and never shown in the UI).
+    database_url: str = f"sqlite:///{BACKEND_ROOT / 'meetly.db'}"
+
+    # Audio uploads. Files live on disk; the database stores only metadata and
+    # the generated filename. `audio_storage_dir` may be an absolute path in deployment.
+    audio_storage_dir: Path = BACKEND_ROOT / "storage" / "audio"
+    max_audio_upload_mb: int = 50
+
+    @field_validator("audio_storage_dir", mode="before")
+    @classmethod
+    def _audio_dir(cls, value: object) -> object:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return BACKEND_ROOT / "storage" / "audio"
+        return value
+
+    # SQLite needs this flag when used across FastAPI worker threads.
+    sqlite_check_same_thread: bool = False
+
+    # Phase 1/2 assume a single signed-in user that owns every meeting.
+    # Real authentication lands in a later phase.
+    default_user_email: str = "mehak@firefliesclone.app"
+    default_user_name: str = "Mehak"
+
+    # Gemini (Google Gen AI SDK). The key is read server-side only and is
+    # never serialised to the frontend.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_timeout_seconds: int = 90
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
