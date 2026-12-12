@@ -1,0 +1,160 @@
+"use client";
+
+import { ArrowLeft, CalendarDays, Clock, Download, FileCode2, FileText, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+
+import { Avatar } from "@/components/common/Avatar";
+import { Button } from "@/components/common/Button";
+import { Dropdown, DropdownCaret } from "@/components/common/Dropdown";
+import { MeetingStatusBadge } from "@/components/meetings/MeetingStatusBadge";
+import { formatDuration, formatMeetingDate } from "@/lib/format";
+import type { Meeting } from "@/types/meeting";
+import type { ExportKind } from "@/types/search";
+
+const VISIBLE_PARTICIPANTS = 5;
+
+export interface MeetingDetailHeaderProps {
+  meeting: Meeting;
+  onEdit: () => void;
+  onDelete: () => void;
+  onExport: (kind: ExportKind) => void;
+  canExportTranscript: boolean;
+  canExportVtt: boolean;
+  canExportSummary: boolean;
+}
+
+/** Title, schedule, participants and the meeting-level actions. */
+export function MeetingDetailHeader({
+  meeting,
+  onEdit,
+  onDelete,
+  onExport,
+  canExportTranscript,
+  canExportVtt,
+  canExportSummary,
+}: MeetingDetailHeaderProps) {
+  const visible = meeting.participants.slice(0, VISIBLE_PARTICIPANTS);
+  const hiddenCount = meeting.participants.length - visible.length;
+
+  return (
+    <header>
+      <Link
+        href="/meetings"
+        className="inline-flex items-center gap-1.5 text-[13px] text-ink-faint transition-colors hover:text-ink"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        Meetings
+      </Link>
+
+      <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            {meeting.title}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-faint">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+              {formatMeetingDate(meeting.startsAt)}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5" aria-hidden />
+              {formatDuration(meeting.durationMinutes)}
+            </span>
+            <MeetingStatusBadge status={meeting.status} />
+          </div>
+
+          {visible.length > 0 ? (
+            <ul className="mt-3 flex flex-wrap items-center gap-2" aria-label="Participants">
+              {visible.map((person) => (
+                <li
+                  key={person.id}
+                  className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-0.5 pl-0.5 pr-2.5"
+                >
+                  <Avatar name={person.name} size="sm" />
+                  <span className="text-[12.5px] text-ink-dim">{person.name}</span>
+                  {person.role ? (
+                    <span className="text-[11px] capitalize text-ink-faint">{person.role}</span>
+                  ) : null}
+                </li>
+              ))}
+              {hiddenCount > 0 ? (
+                <li className="text-[12px] text-ink-faint">+{hiddenCount} more</li>
+              ) : null}
+            </ul>
+          ) : null}
+
+          {meeting.description ? (
+            <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-ink-dim">
+              {meeting.description}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+          <Dropdown
+            align="end"
+            width={250}
+            items={[
+              {
+                id: "txt",
+                label: "Transcript (.txt)",
+                icon: FileText,
+                disabled: !canExportTranscript,
+                onSelect: () => onExport("transcript-txt"),
+              },
+              {
+                id: "vtt",
+                label: "Transcript (.vtt)",
+                icon: FileCode2,
+                disabled: !canExportVtt,
+                onSelect: () => onExport("transcript-vtt"),
+              },
+              {
+                id: "md",
+                label: "Summary (.md)",
+                icon: Download,
+                disabled: !canExportSummary,
+                separatorBefore: true,
+                onSelect: () => onExport("summary-md"),
+              },
+            ]}
+            trigger={(props) => (
+              <button
+                ref={props.ref}
+                type="button"
+                onClick={props.onClick}
+                aria-expanded={props["aria-expanded"]}
+                aria-haspopup={props["aria-haspopup"]}
+                aria-controls={props["aria-controls"]}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-elevated px-3 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-overlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden />
+                Export
+                <DropdownCaret open={props.open} />
+              </button>
+            )}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Pencil className="h-3.5 w-3.5" aria-hidden />}
+            onClick={onEdit}
+          >
+            Edit details
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger hover:text-danger"
+            icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />}
+            onClick={onDelete}
+          >
+            Delete
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default MeetingDetailHeader;
