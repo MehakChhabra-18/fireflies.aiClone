@@ -21,7 +21,7 @@ rows = con.execute(
 ok = True
 print(f"{'segments':>8}  {'duration':>8}  {'range':>12}  title")
 for title, minutes, description, count, lo, hi in rows:
-    is_demo = "AMI Meeting Corpus" in (description or "")
+    is_demo = "AMI Meeting Corpus" in (description or "") or "Synthetic TTS sample" in (description or "")
     if is_demo:
         valid = count is not None and count >= 1
         flag = "DEMO" if valid else "BAD "

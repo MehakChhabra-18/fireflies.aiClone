@@ -1,0 +1,634 @@
+{
+  "source": "Synthetic TTS sample generated locally with Microsoft SAPI. Not a Google Meet recording.",
+  "meetings": [
+    {
+      "key": "project-planning-recording",
+      "title": "Project Planning — Atlas Release",
+      "starts_at": "2026-12-12T10:00:00",
+      "duration_minutes": 2,
+      "description": "Synthetic TTS sample recording (not a Google Meet recording). The team locks the Atlas release milestones, owners, delivery dates and the main delivery risk.",
+      "participants": [
+        {
+          "name": "Priya Nair",
+          "email": "priya.nair@firefliesclone.app",
+          "title": "Engineering Manager",
+          "role": "host"
+        },
+        {
+          "name": "Daniel Okafor",
+          "email": "daniel.okafor@firefliesclone.app",
+          "title": "Backend Engineer",
+          "role": null
+        },
+        {
+          "name": "Sofia Almeida",
+          "email": "sofia.almeida@firefliesclone.app",
+          "title": "QA Engineer",
+          "role": null
+        }
+      ],
+      "topics": [
+        "release planning",
+        "milestones",
+        "ownership",
+        "delivery risk"
+      ],
+      "summary": {
+        "content": "The team agreed a staging freeze on Friday, a client demo on Tuesday and production rollout the following Thursday. Daniel owns the retry queue and rollback script; Sofia owns regression and the release checklist. The EU tax change stays behind a feature flag until legal confirms the rates.",
+        "key_points": "- Staging freeze Friday, client demo Tuesday, production rollout Thursday.\n- Daniel owns the retry queue and rollback script.\n- Sofia owns regression, smoke tests and the release checklist.\n- The EU tax change stays behind a feature flag until legal confirms.",
+        "decisions": "- Freeze staging on Friday and keep the demo on the current tax rates.\n- Keep the tax change behind a flag and roll it out after legal confirmation.\n- Reserve two points for support escalations during the release.",
+        "next_steps": "Mehak confirms the EU legal guidance by Wednesday. Daniel posts a daily release status. Sofia shares smoke-test results by Monday and adds the tax flag check to regression."
+      },
+      "action_items": [
+        {
+          "title": "Confirm the EU tax guidance",
+          "assignee": "Mehak Sharma",
+          "due": "2026-12-16",
+          "status": "open",
+          "description": "Legal confirmation before the tax change is enabled."
+        },
+        {
+          "title": "Finish the retry queue and rollback script",
+          "assignee": "Daniel Okafor",
+          "due": "2026-12-18",
+          "status": "in_progress",
+          "description": "Ready for the Friday staging freeze."
+        },
+        {
+          "title": "Prepare smoke tests for three checkout paths",
+          "assignee": "Sofia Almeida",
+          "due": "2026-12-15",
+          "status": "open",
+          "description": "Highest-risk paths for the Atlas release."
+        },
+        {
+          "title": "Add the tax flag check to regression",
+          "assignee": "Sofia Almeida",
+          "due": "2026-12-17",
+          "status": "open",
+          "description": "Prevent the flag from being missed in the release suite."
+        },
+        {
+          "title": "Post the daily release status",
+          "assignee": "Daniel Okafor",
+          "due": "2026-12-15",
+          "status": "open",
+          "description": "Every morning in the release channel."
+        }
+      ],
+      "lines": [
+        [
+          "Priya Nair",
+          "Thanks everyone for joining the Atlas release planning meeting. Today we need to lock the milestones, owners, and delivery dates for the next four weeks."
+        ],
+        [
+          "Daniel Okafor",
+          "The migration service is ready for staging. I need two more days to finish the retry queue and the rollback script."
+        ],
+        [
+          "Sofia Almeida",
+          "QA can start regression on Thursday if staging is stable. The checkout suite takes about forty minutes, so I will run it overnight."
+        ],
+        [
+          "Priya Nair",
+          "Let us commit to the staging freeze on Friday, the client demo on Tuesday, and production rollout the following Thursday."
+        ],
+        [
+          "Daniel Okafor",
+          "I will own the retry queue and the rollback script. Sofia owns the regression run and the release checklist."
+        ],
+        [
+          "Sofia Almeida",
+          "I will also prepare the smoke tests for the three highest-risk checkout paths and share the results by Monday."
+        ],
+        [
+          "Priya Nair",
+          "The main risk is the EU tax rate change. Mehak, can you confirm the legal guidance by Wednesday?"
+        ],
+        [
+          "Daniel Okafor",
+          "If the tax guidance slips, we can keep the feature behind a flag and roll it out after the demo."
+        ],
+        [
+          "Priya Nair",
+          "Agreed. We will keep the tax change behind a flag, and the demo will use the current rates."
+        ],
+        [
+          "Sofia Almeida",
+          "I will add the flag check to the regression suite so we do not miss it."
+        ],
+        [
+          "Priya Nair",
+          "Great. To summarize: staging freeze Friday, demo Tuesday, production Thursday, and the tax change behind a flag until legal confirms."
+        ],
+        [
+          "Daniel Okafor",
+          "I will post the daily status update in the release channel every morning."
+        ]
+      ],
+      "audio_asset": "project-planning-recording.wav",
+      "audio_original_name": "project-planning-recording-tts.wav",
+      "segments": [
+        {
+          "speaker": "Priya Nair",
+          "start": 0,
+          "end": 10,
+          "text": "Thanks everyone for joining the Atlas release planning meeting. Today we need to lock the milestones, owners, and delivery dates for the next four weeks."
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 10,
+          "end": 18,
+          "text": "The migration service is ready for staging. I need two more days to finish the retry queue and the rollback script."
+        },
+        {
+          "speaker": "Sofia Almeida",
+          "start": 18,
+          "end": 25,
+          "text": "QA can start regression on Thursday if staging is stable. The checkout suite takes about forty minutes, so I will run it overnight."
+        },
+        {
+          "speaker": "Priya Nair",
+          "start": 26,
+          "end": 34,
+          "text": "Let us commit to the staging freeze on Friday, the client demo on Tuesday, and production rollout the following Thursday."
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 34,
+          "end": 41,
+          "text": "I will own the retry queue and the rollback script. Sofia owns the regression run and the release checklist."
+        },
+        {
+          "speaker": "Sofia Almeida",
+          "start": 41,
+          "end": 46,
+          "text": "I will also prepare the smoke tests for the three highest-risk checkout paths and share the results by Monday."
+        },
+        {
+          "speaker": "Priya Nair",
+          "start": 47,
+          "end": 54,
+          "text": "The main risk is the EU tax rate change. Mehak, can you confirm the legal guidance by Wednesday?"
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 55,
+          "end": 61,
+          "text": "If the tax guidance slips, we can keep the feature behind a flag and roll it out after the demo."
+        },
+        {
+          "speaker": "Priya Nair",
+          "start": 61,
+          "end": 68,
+          "text": "Agreed. We will keep the tax change behind a flag, and the demo will use the current rates."
+        },
+        {
+          "speaker": "Sofia Almeida",
+          "start": 69,
+          "end": 72,
+          "text": "I will add the flag check to the regression suite so we do not miss it."
+        },
+        {
+          "speaker": "Priya Nair",
+          "start": 72,
+          "end": 82,
+          "text": "Great. To summarize: staging freeze Friday, demo Tuesday, production Thursday, and the tax change behind a flag until legal confirms."
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 83,
+          "end": 87,
+          "text": "I will post the daily status update in the release channel every morning."
+        }
+      ],
+      "audio_duration_seconds": 87.2
+    },
+    {
+      "key": "client-discussion-recording",
+      "title": "Client Discussion — Northwind Rollout",
+      "starts_at": "2026-12-11T15:00:00",
+      "duration_minutes": 2,
+      "description": "Synthetic TTS sample recording (not a Google Meet recording). Requirements, pricing, downtime concerns and the support plan for the Northwind store rollout.",
+      "participants": [
+        {
+          "name": "Grace Whitfield",
+          "email": "grace.whitfield@firefliesclone.app",
+          "title": "Client Success Lead",
+          "role": "host"
+        },
+        {
+          "name": "Marcus Webb",
+          "email": "marcus.webb@northwind-retail.com",
+          "title": "Operations Director",
+          "role": null
+        },
+        {
+          "name": "Ananya Rao",
+          "email": "ananya.rao@firefliesclone.app",
+          "title": "Product Manager",
+          "role": null
+        }
+      ],
+      "topics": [
+        "client rollout",
+        "pricing",
+        "support",
+        "store downtime"
+      ],
+      "summary": {
+        "content": "Northwind accepted the three-wave rollout and the current pricing for the first twenty-eight stores. The main constraint is no more than five minutes of till downtime, so firmware updates run one till at a time outside peak hours. A dedicated seven-to-seven support channel and weekly adoption reports are included. The returns wording must be approved before the receipt change goes live.",
+        "key_points": "- Three-wave rollout accepted; pricing covers the first twenty-eight stores.\n- Tills must not be offline for more than five minutes at a time.\n- Dedicated seven-to-seven support and weekly adoption reports.\n- Returns wording must be approved before the receipt change.",
+        "decisions": "- Roll out in three waves with firmware updates one till at a time.\n- Staff a dedicated support channel from seven in the morning to seven at night.\n- Send a weekly adoption report with activation, transactions and support tickets.\n- Hold the receipt change until the returns wording is approved.",
+        "next_steps": "Mehak sends the legacy store id list by Monday. Grace circulates written notes and books a fifteen-minute check-in for the first wave. Marcus sends the approved returns wording before the receipt change."
+      },
+      "action_items": [
+        {
+          "title": "Send the legacy store id list",
+          "assignee": "Mehak Sharma",
+          "due": "2026-12-15",
+          "status": "open",
+          "description": "Four stores whose ids do not match the new numbering."
+        },
+        {
+          "title": "Circulate the written rollout notes",
+          "assignee": "Grace Whitfield",
+          "due": "2026-12-13",
+          "status": "done",
+          "description": "To both the Northwind and delivery teams."
+        },
+        {
+          "title": "Book the wave-one check-in",
+          "assignee": "Grace Whitfield",
+          "due": "2026-12-15",
+          "status": "open",
+          "description": "Fifteen minutes to confirm the first wave."
+        },
+        {
+          "title": "Set up the dedicated support channel",
+          "assignee": "Ananya Rao",
+          "due": "2026-12-16",
+          "status": "open",
+          "description": "Seven-to-seven coverage and an on-call number."
+        },
+        {
+          "title": "Send the weekly adoption report template",
+          "assignee": "Ananya Rao",
+          "due": "2026-12-17",
+          "status": "open",
+          "description": "Activation, transaction volume and support tickets."
+        },
+        {
+          "title": "Send the approved returns wording",
+          "assignee": "Marcus Webb",
+          "due": "2026-12-14",
+          "status": "open",
+          "description": "Required before the receipt change."
+        }
+      ],
+      "lines": [
+        [
+          "Grace Whitfield",
+          "Thanks for making time, Marcus. We want to align on the Northwind rollout requirements, pricing, and the support plan."
+        ],
+        [
+          "Marcus Webb",
+          "Our main concern is store downtime. We cannot afford more than five minutes per till during trading hours."
+        ],
+        [
+          "Ananya Rao",
+          "The firmware update takes about four minutes per terminal, and we will run it one till at a time, outside peak hours."
+        ],
+        [
+          "Marcus Webb",
+          "That works. We also need the returns policy wording approved before the receipt change goes live."
+        ],
+        [
+          "Grace Whitfield",
+          "We can include the approved wording in the rollout pack. The current pricing covers the first twenty-eight stores, with the remaining fourteen in the next wave."
+        ],
+        [
+          "Marcus Webb",
+          "The pricing is acceptable if the support channel is staffed from seven in the morning to seven at night during the rollout."
+        ],
+        [
+          "Ananya Rao",
+          "We will set up a dedicated support channel and an on-call number printed on the till card."
+        ],
+        [
+          "Marcus Webb",
+          "Please send the legacy store id list so our operations team can correct the records before the firmware visit."
+        ],
+        [
+          "Grace Whitfield",
+          "Mehak will send the list by Monday. I will circulate the written notes and book a fifteen-minute check-in for the first wave."
+        ],
+        [
+          "Marcus Webb",
+          "One more thing: can we get a weekly adoption report during the rollout?"
+        ],
+        [
+          "Ananya Rao",
+          "Yes, we will send a weekly report with activation, transaction volume, and support tickets."
+        ],
+        [
+          "Grace Whitfield",
+          "To confirm: three waves, firmware one till at a time, dedicated support, weekly reports, and the returns wording before the receipt change."
+        ]
+      ],
+      "audio_asset": "client-discussion-recording.wav",
+      "audio_original_name": "client-discussion-recording-tts.wav",
+      "segments": [
+        {
+          "speaker": "Grace Whitfield",
+          "start": 0,
+          "end": 9,
+          "text": "Thanks for making time, Marcus. We want to align on the Northwind rollout requirements, pricing, and the support plan."
+        },
+        {
+          "speaker": "Marcus Webb",
+          "start": 10,
+          "end": 18,
+          "text": "Our main concern is store downtime. We cannot afford more than five minutes per till during trading hours."
+        },
+        {
+          "speaker": "Ananya Rao",
+          "start": 18,
+          "end": 24,
+          "text": "The firmware update takes about four minutes per terminal, and we will run it one till at a time, outside peak hours."
+        },
+        {
+          "speaker": "Marcus Webb",
+          "start": 24,
+          "end": 32,
+          "text": "That works. We also need the returns policy wording approved before the receipt change goes live."
+        },
+        {
+          "speaker": "Grace Whitfield",
+          "start": 32,
+          "end": 42,
+          "text": "We can include the approved wording in the rollout pack. The current pricing covers the first twenty-eight stores, with the remaining fourteen in the next wave."
+        },
+        {
+          "speaker": "Marcus Webb",
+          "start": 42,
+          "end": 50,
+          "text": "The pricing is acceptable if the support channel is staffed from seven in the morning to seven at night during the rollout."
+        },
+        {
+          "speaker": "Ananya Rao",
+          "start": 50,
+          "end": 54,
+          "text": "We will set up a dedicated support channel and an on-call number printed on the till card."
+        },
+        {
+          "speaker": "Marcus Webb",
+          "start": 55,
+          "end": 62,
+          "text": "Please send the legacy store id list so our operations team can correct the records before the firmware visit."
+        },
+        {
+          "speaker": "Grace Whitfield",
+          "start": 63,
+          "end": 70,
+          "text": "Mehak will send the list by Monday. I will circulate the written notes and book a fifteen-minute check-in for the first wave."
+        },
+        {
+          "speaker": "Marcus Webb",
+          "start": 71,
+          "end": 76,
+          "text": "One more thing: can we get a weekly adoption report during the rollout?"
+        },
+        {
+          "speaker": "Ananya Rao",
+          "start": 76,
+          "end": 81,
+          "text": "Yes, we will send a weekly report with activation, transaction volume, and support tickets."
+        },
+        {
+          "speaker": "Grace Whitfield",
+          "start": 82,
+          "end": 91,
+          "text": "To confirm: three waves, firmware one till at a time, dedicated support, weekly reports, and the returns wording before the receipt change."
+        }
+      ],
+      "audio_duration_seconds": 91.37
+    },
+    {
+      "key": "technical-team-recording",
+      "title": "Technical Team Meeting — Sprint 24",
+      "starts_at": "2026-12-10T11:00:00",
+      "duration_minutes": 2,
+      "description": "Synthetic TTS sample recording (not a Google Meet recording). Bug triage, the duplicate-charge fix, sprint scope and the partitioned-queue migration.",
+      "participants": [
+        {
+          "name": "Daniel Okafor",
+          "email": "daniel.okafor@firefliesclone.app",
+          "title": "Backend Engineer",
+          "role": null
+        },
+        {
+          "name": "Rahul Verma",
+          "email": "rahul.verma@firefliesclone.app",
+          "title": "Platform Engineer",
+          "role": null
+        },
+        {
+          "name": "Sofia Almeida",
+          "email": "sofia.almeida@firefliesclone.app",
+          "title": "QA Engineer",
+          "role": null
+        },
+        {
+          "name": "Priya Nair",
+          "email": "priya.nair@firefliesclone.app",
+          "title": "Engineering Manager",
+          "role": "host"
+        }
+      ],
+      "topics": [
+        "bug triage",
+        "idempotency",
+        "sprint planning",
+        "dead-letter queue"
+      ],
+      "summary": {
+        "content": "The sprint goal is no duplicate charges and a replayable dead-letter path. Daniel owns consumer idempotency and the schema change log; Sofia owns the duplicate-charge test, the animation fix and the shadow-comparison check; Rahul owns the partitioned queue and the dead-letter dashboard. Two points are reserved for support escalations. The dual-write window runs forty-eight hours with hourly row-count and hash comparisons before reads flip.",
+        "key_points": "- Sprint goal: no duplicate charges and a replayable dead-letter path.\n- Duplicate charges came from retrying with a reused idempotency key.\n- The partitioned queue and dead-letter dashboard are in scope.\n- A forty-eight-hour shadow comparison gates the read flip.",
+        "decisions": "- Store the idempotency key before the network call and check it in the consumer.\n- Fix the flaky toast test by waiting for the animation, not by adding a sleep.\n- Reserve two points for support escalations.\n- Keep the old write path behind a flag during the shadow comparison.",
+        "next_steps": "Daniel takes consumer idempotency and the schema change log. Sofia adds duplicate-charge and dead-letter tests. Rahul publishes the partitioned-queue migration and dead-letter dashboard. The shadow comparison runs for forty-eight hours before reads flip."
+      },
+      "action_items": [
+        {
+          "title": "Fix duplicate-charge idempotency",
+          "assignee": "Daniel Okafor",
+          "due": "2026-12-18",
+          "status": "in_progress",
+          "description": "Store the key before the network call and check it in the consumer."
+        },
+        {
+          "title": "Fix the toast timing assertion",
+          "assignee": "Sofia Almeida",
+          "due": "2026-12-15",
+          "status": "open",
+          "description": "Wait for the animation instead of adding a sleep."
+        },
+        {
+          "title": "Add duplicate-charge and dead-letter tests",
+          "assignee": "Sofia Almeida",
+          "due": "2026-12-17",
+          "status": "open",
+          "description": "Cover the replay path and the consumer quarantine."
+        },
+        {
+          "title": "Build the partitioned queue migration",
+          "assignee": "Rahul Verma",
+          "due": "2026-12-19",
+          "status": "open",
+          "description": "Four partitions keyed by workspace id."
+        },
+        {
+          "title": "Build the dead-letter dashboard",
+          "assignee": "Rahul Verma",
+          "due": "2026-12-18",
+          "status": "open",
+          "description": "Alert above fifty events per minute and a replay runbook."
+        },
+        {
+          "title": "Run the forty-eight-hour shadow comparison",
+          "assignee": "Daniel Okafor",
+          "due": "2026-12-20",
+          "status": "open",
+          "description": "Hourly row counts and hash comparisons before the read flip."
+        }
+      ],
+      "lines": [
+        [
+          "Daniel Okafor",
+          "Let us review the open bugs and decide what goes into this sprint. The highest priority is the duplicate charge incident from yesterday."
+        ],
+        [
+          "Rahul Verma",
+          "The duplicate charges came from a retry that reused the same idempotency key after the first request timed out. The fix is to store the key before the network call and check it in the consumer."
+        ],
+        [
+          "Sofia Almeida",
+          "I can reproduce it with the staging fixture. The regression test fails about one in twenty runs because the toast animation is not finished when we assert."
+        ],
+        [
+          "Daniel Okafor",
+          "Let us fix the test by waiting for the animation, not by adding a sleep. Sofia, can you own that?"
+        ],
+        [
+          "Sofia Almeida",
+          "Yes. I will also add a test for the duplicate charge path and the dead-letter replay."
+        ],
+        [
+          "Rahul Verma",
+          "For sprint planning, I want to include the partitioned queue migration and the dead-letter dashboard. That is about eight points."
+        ],
+        [
+          "Daniel Okafor",
+          "I will take the consumer idempotency ticket and the schema change log. Priya, can we reserve two points for support escalations?"
+        ],
+        [
+          "Priya Nair",
+          "Yes, reserve two points. The sprint goal is no duplicate charges and a replayable dead-letter path."
+        ],
+        [
+          "Rahul Verma",
+          "The main technical risk is the dual-write window. We need hourly row counts and hash comparisons before we flip reads."
+        ],
+        [
+          "Daniel Okafor",
+          "Agreed. We will run the shadow comparison for forty-eight hours and keep the old path behind a feature flag."
+        ],
+        [
+          "Sofia Almeida",
+          "I will add the shadow comparison output to the release checklist and verify it before the flip."
+        ],
+        [
+          "Priya Nair",
+          "Good. Let us summarize: duplicate charge fix, idempotency tests, partitioned queue, dead-letter dashboard, and a forty-eight-hour shadow comparison."
+        ]
+      ],
+      "audio_asset": "technical-team-recording.wav",
+      "audio_original_name": "technical-team-recording-tts.wav",
+      "segments": [
+        {
+          "speaker": "Daniel Okafor",
+          "start": 0,
+          "end": 9,
+          "text": "Let us review the open bugs and decide what goes into this sprint. The highest priority is the duplicate charge incident from yesterday."
+        },
+        {
+          "speaker": "Rahul Verma",
+          "start": 9,
+          "end": 24,
+          "text": "The duplicate charges came from a retry that reused the same idempotency key after the first request timed out. The fix is to store the key before the network call and check it in the consumer."
+        },
+        {
+          "speaker": "Sofia Almeida",
+          "start": 24,
+          "end": 32,
+          "text": "I can reproduce it with the staging fixture. The regression test fails about one in twenty runs because the toast animation is not finished when we assert."
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 32,
+          "end": 40,
+          "text": "Let us fix the test by waiting for the animation, not by adding a sleep. Sofia, can you own that?"
+        },
+        {
+          "speaker": "Sofia Almeida",
+          "start": 40,
+          "end": 45,
+          "text": "Yes. I will also add a test for the duplicate charge path and the dead-letter replay."
+        },
+        {
+          "speaker": "Rahul Verma",
+          "start": 45,
+          "end": 55,
+          "text": "For sprint planning, I want to include the partitioned queue migration and the dead-letter dashboard. That is about eight points."
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 56,
+          "end": 65,
+          "text": "I will take the consumer idempotency ticket and the schema change log. Priya, can we reserve two points for support escalations?"
+        },
+        {
+          "speaker": "Priya Nair",
+          "start": 65,
+          "end": 73,
+          "text": "Yes, reserve two points. The sprint goal is no duplicate charges and a replayable dead-letter path."
+        },
+        {
+          "speaker": "Rahul Verma",
+          "start": 73,
+          "end": 83,
+          "text": "The main technical risk is the dual-write window. We need hourly row counts and hash comparisons before we flip reads."
+        },
+        {
+          "speaker": "Daniel Okafor",
+          "start": 83,
+          "end": 91,
+          "text": "Agreed. We will run the shadow comparison for forty-eight hours and keep the old path behind a feature flag."
+        },
+        {
+          "speaker": "Sofia Almeida",
+          "start": 91,
+          "end": 96,
+          "text": "I will add the shadow comparison output to the release checklist and verify it before the flip."
+        },
+        {
+          "speaker": "Priya Nair",
+          "start": 96,
+          "end": 108,
+          "text": "Good. Let us summarize: duplicate charge fix, idempotency tests, partitioned queue, dead-letter dashboard, and a forty-eight-hour shadow comparison."
+        }
+      ],
+      "audio_duration_seconds": 108.04
+    }
+  ]
+}

@@ -66,6 +66,14 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_timeout_seconds: int = 25
 
+    # Google Drive / Meet recordings (optional). Leave the client id and secret
+    # empty to disable the integration; the API then returns setup guidance.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://127.0.0.1:8000/api/google/oauth/callback"
+    google_drive_scopes: str = "https://www.googleapis.com/auth/drive.readonly"
+    frontend_url: str = "http://localhost:3000"
+
 
 @lru_cache
 def get_settings() -> Settings:

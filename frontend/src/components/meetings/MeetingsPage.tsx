@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Cloud, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AskFredSidePanel } from "@/components/assistant/AskFredSidePanel";
@@ -8,6 +9,7 @@ import { ImportTranscriptModal } from "@/components/import/ImportTranscriptModal
 import { CreateMeetingModal } from "@/components/meetings/CreateMeetingModal";
 import { DeleteMeetingDialog } from "@/components/meetings/DeleteMeetingDialog";
 import { EditMeetingModal } from "@/components/meetings/EditMeetingModal";
+import { GoogleDriveImportModal } from "@/components/meetings/GoogleDriveImportModal";
 import { MeetingsChannelList } from "@/components/meetings/MeetingsChannelList";
 import { MeetingsToolbar } from "@/components/meetings/MeetingsToolbar";
 import { useToast } from "@/components/common/Toast";
@@ -31,6 +33,7 @@ export function MeetingsPage({
   initialImportSource?: "file" | "paste";
   initialFilters?: Partial<MeetingFilters>;
 }) {
+  const router = useRouter();
   const meetings = useMeetings(initialFilters);
   const participantsState = useParticipants();
   const topicsState = useTopics();
@@ -38,8 +41,30 @@ export function MeetingsPage({
 
   const [createOpen, setCreateOpen] = useState(initialCreateOpen);
   const [importOpen, setImportOpen] = useState(initialImportOpen);
+  const [driveOpen, setDriveOpen] = useState(false);
   const [editing, setEditing] = useState<Meeting | null>(null);
   const [deleting, setDeleting] = useState<Meeting | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const google = params.get("google");
+    if (!google) return;
+    if (google === "connected") {
+      toast.success("Google Drive connected", "Choose a recording to import.");
+    } else {
+      toast.error(
+        "Google Drive connection failed",
+        "Check the OAuth configuration and try again.",
+      );
+    }
+    params.delete("google");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
+  }, [toast]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -140,16 +165,28 @@ export function MeetingsPage({
                   onSortChange={meetings.setSort}
                   onClear={meetings.clearFilters}
                 />
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(true)}
-                  aria-label="New meeting"
-                  title="New meeting"
-                  className="ml-auto flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
-                >
-                  <Plus className="h-4 w-4" aria-hidden />
-                  <span className="hidden sm:inline">New meeting</span>
-                </button>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDriveOpen(true)}
+                    aria-label="Import from Google Drive"
+                    title="Import from Google Drive"
+                    className="flex h-9 items-center gap-1.5 rounded-md border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
+                  >
+                    <Cloud className="h-4 w-4" aria-hidden />
+                    <span className="hidden sm:inline">Google Drive</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(true)}
+                    aria-label="New meeting"
+                    title="New meeting"
+                    className="flex h-9 items-center gap-1.5 rounded-md border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden />
+                    <span className="hidden sm:inline">New meeting</span>
+                  </button>
+                </div>
               </div>
 
               <MeetingsChannelList
@@ -195,6 +232,11 @@ export function MeetingsPage({
         meeting={deleting}
         onClose={() => setDeleting(null)}
         onDelete={meetings.deleteMeeting}
+      />
+      <GoogleDriveImportModal
+        open={driveOpen}
+        onClose={() => setDriveOpen(false)}
+        onImported={(meetingId) => router.push(`/meetings/${meetingId}`)}
       />
     </div>
   );

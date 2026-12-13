@@ -4,6 +4,7 @@ Importing this package registers every model on ``Base.metadata`` so
 ``init_db()`` can create the full schema.
 """
 
+from app.models.google import GoogleCredential
 from app.models.meeting import (
     ActionItem,
     Meeting,
@@ -20,6 +21,7 @@ from app.models.user import User
 
 __all__ = [
     "ActionItem",
+    "GoogleCredential",
     "Meeting",
     "Note",
     "Participant",

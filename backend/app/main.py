@@ -16,6 +16,7 @@ from app.api.routes import (
     askfred,
     audio,
     exports,
+    google_drive,
     health,
     meetings,
     notes,
@@ -80,6 +81,7 @@ app.include_router(exports.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
 app.include_router(askfred.router, prefix="/api")
 app.include_router(site_assistant.router, prefix="/api")
+app.include_router(google_drive.router, prefix="/api")
 
 
 @app.exception_handler(NotFoundError)

@@ -54,6 +54,12 @@ import type {
   TranscriptResponse,
 } from "@/types/meeting";
 import type { SiteAssistantAnswer, SiteAssistantRequest } from "@/types/siteAssistant";
+import type {
+  GoogleImportInput,
+  GoogleImportResult,
+  GoogleRecordingList,
+  GoogleStatus,
+} from "@/types/google";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -339,6 +345,26 @@ export const siteAssistantApi = {
   ask: (input: SiteAssistantRequest, signal?: AbortSignal): Promise<SiteAssistantAnswer> =>
     request<SiteAssistantAnswer>("/api/site-assistant", { method: "POST", body: input, signal }),
 };
+
+export const googleApi = {
+  /** `GET /api/google/status` — configured/connected state, never tokens. */
+  status: (signal?: AbortSignal): Promise<GoogleStatus> =>
+    request<GoogleStatus>("/api/google/status", { signal }),
+
+  /** `GET /api/google/drive/recordings` — audio/video files in the user's Drive. */
+  recordings: (signal?: AbortSignal): Promise<GoogleRecordingList> =>
+    request<GoogleRecordingList>("/api/google/drive/recordings", { signal }),
+
+  /** `POST /api/google/drive/import` — download one recording and create a meeting. */
+  import: (input: GoogleImportInput): Promise<GoogleImportResult> =>
+    request<GoogleImportResult>("/api/google/drive/import", { method: "POST", body: input }),
+
+  disconnect: (): Promise<{ connected: boolean }> =>
+    request<{ connected: boolean }>("/api/google/disconnect", { method: "POST" }),
+};
+
+/** Backend OAuth start URL; open it in a popup/tab after a user click. */
+export const googleOAuthUrl = `${API_BASE_URL}/api/google/oauth/start`;
 
 export const participantsApi = {
   /** `GET /api/participants` — powers the participant filter. */

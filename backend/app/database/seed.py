@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.database.seed_meetings import MEETINGS
+from app.database.seed_recordings import seed_sample_recordings
 from app.database.seed_transcripts import SEGMENTS
 from app.database.seed_types import SeedMeeting
 from app.database.session import SessionLocal
@@ -45,14 +46,16 @@ def seed_database() -> None:
         already_seeded = session.scalar(
             select(func.count()).select_from(Meeting).where(Meeting.owner_id == owner.id)
         )
-        if already_seeded:
-            if _backfill_seeded_key_points(session):
-                session.commit()
-            return
+        if not already_seeded:
+            for seed in MEETINGS:
+                _insert_meeting(session, owner, seed)
 
-        for seed in MEETINGS:
-            _insert_meeting(session, owner, seed)
+        # Always ensure the three original TTS sample recordings exist. The
+        # helper is idempotent, so an existing library gains them once and
+        # later restarts do not duplicate or overwrite anything.
+        seed_sample_recordings(session, owner)
 
+        _backfill_seeded_key_points(session)
         session.commit()
     except Exception:
         session.rollback()

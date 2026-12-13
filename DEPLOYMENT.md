@@ -28,6 +28,11 @@ GROQ_API_KEY=<secret>
 GROQ_MODEL=qwen/qwen3.8-27b
 GROQ_BASE_URL=https://api.groq.com/openai/v1
 GROQ_TIMEOUT_SECONDS=25
+GOOGLE_CLIENT_ID=<secret>
+GOOGLE_CLIENT_SECRET=<secret>
+GOOGLE_REDIRECT_URI=https://<backend-url>/api/google/oauth/callback
+GOOGLE_DRIVE_SCOPES=https://www.googleapis.com/auth/drive.readonly
+FRONTEND_URL=https://firefliescloneapp.vercel.app
 ```
 
 ### Frontend
@@ -42,6 +47,30 @@ redeploy.
 The backend also accepts `https://*.vercel.app` and `https://*.onrender.com` origins through
 `allow_origin_regex`, so Vercel preview URLs work. Set `ALLOWED_ORIGINS` to the exact production
 origin for stricter CORS.
+
+## Google Drive / Google Meet recordings (optional)
+
+The app can import a recording from the authorized user's Google Drive. It does **not** label a
+sample file as a Google Meet recording, and it does not assume every recording has a transcript.
+
+1. Google Cloud Console → **APIs & Services → Library** → enable **Google Drive API**.
+2. **OAuth consent screen** → configure the app (External for testing, add test users) or Internal.
+3. **Credentials → Create credentials → OAuth client ID → Web application**.
+4. Add both redirect URIs:
+   - `http://127.0.0.1:8000/api/google/oauth/callback` (local)
+   - `https://<backend-url>/api/google/oauth/callback` (deployed)
+5. Set the backend variables above and restart.
+6. Open **Meetings → Google Drive → Connect Google Drive**, authorize, return, refresh, select a
+   recording, optionally paste a transcript, and import.
+
+Notes:
+
+- Scope is `drive.readonly`; tokens are stored server-side in `google_credentials` and never
+  returned to the browser. Production should encrypt them at rest.
+- A Google Meet recording may have no transcript. Import the audio only and paste/upload a transcript
+  later; the AI summary button requires a transcript.
+- The backend returns a clear 503 setup message when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are
+  missing, so the rest of the app keeps working.
 
 ## Option A — Render blueprint (backend + frontend)
 
@@ -89,6 +118,9 @@ move to Postgres plus object storage.
 7. Ask a question in `/askfred` → a grounded answer with citations.
 8. Open `/chat` → New Chat is separate from AskFred.
 9. Resize to phone/tablet → no horizontal overflow.
+10. `GET /api/google/status` → **200** with `configured` and `connected` booleans and no tokens.
+11. If Google is configured, connect Drive and import a recording; if not, the UI shows the exact
+    setup requirement instead of pretending it works.
 
 ## Troubleshooting
 
@@ -101,3 +133,6 @@ move to Postgres plus object storage.
 | Gemini `429 RESOURCE_EXHAUSTED` | Free-tier daily quota. Groq is the automatic fallback; wait or use a billed Gemini key. |
 | SQLite data resets after deploy | The instance has no persistent disk. Mount a disk at `/var/data` or switch `DATABASE_URL` to Postgres. |
 | Audio disappears after deploy | `AUDIO_STORAGE_DIR` must point to persistent storage (e.g. `/var/data/audio`). |
+| Google Drive `503` | Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; enable the Drive API. |
+| Google `redirect_uri_mismatch` | Add the exact `GOOGLE_REDIRECT_URI` to the OAuth client. |
+| Google `403` / consent | Add the user as a test user on the OAuth consent screen, or publish the app. |

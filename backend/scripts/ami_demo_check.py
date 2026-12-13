@@ -49,7 +49,12 @@ def main() -> int:
     check("library contains the two demo meetings", base_total >= 10, str(base_total))
     check(
         "the original eight synthetic meetings remain",
-        len([item for item in listing["items"] if not item["title"].startswith("AMI ")]) == 8,
+        len([
+            item
+            for item in listing["items"]
+            if not item["title"].startswith("AMI ")
+            and "Synthetic TTS sample" not in (item.get("description") or "")
+        ]) == 8,
     )
 
     for demo in RECORDINGS:
