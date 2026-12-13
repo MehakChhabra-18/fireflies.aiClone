@@ -252,11 +252,17 @@ def main() -> int:
             check("summary saved with model id", body["summary"]["generatedBy"] is not None)
             first_items = len(body["actionItems"])
             status2, again = call("POST", f"/meetings/{meeting['id']}/generate-summary", None, timeout=240)
-            check("regeneration succeeds", status2 == 200, f"({status2})")
-            if status2 == 200:
-                titles = [item["title"].casefold() for item in again["actionItems"]]
-                check("regeneration does not duplicate action items", len(titles) == len(set(titles)), str(titles))
-                check("regeneration keeps the action item count stable", len(again["actionItems"]) >= first_items)
+            detail = again.get("detail", "") if isinstance(again, dict) else ""
+            if status2 == 502 and "rate limit" in str(detail).lower():
+                # Groq's free tier caps output tokens per minute (1000). A single
+                # regeneration works; two rapid calls can hit that cap.
+                print("  SKIP  regeneration skipped: Groq free-tier output-token rate limit")
+            else:
+                check("regeneration succeeds", status2 == 200, f"({status2})")
+                if status2 == 200:
+                    titles = [item["title"].casefold() for item in again["actionItems"]]
+                    check("regeneration does not duplicate action items", len(titles) == len(set(titles)), str(titles))
+                    check("regeneration keeps the action item count stable", len(again["actionItems"]) >= first_items)
 
     # The live summary checks can fail when Gemini/Groq are unavailable. Always
     # remove the imported test meeting so it cannot pollute the seed/AMI checks.

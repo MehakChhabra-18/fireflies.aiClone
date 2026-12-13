@@ -1,4 +1,4 @@
-# Meetly - Meeting Notes, Transcripts & Audio
+# FireFlies AI Clone — Meeting Notes, Transcripts & Audio
 
 A Fireflies.ai-inspired meeting intelligence application built for the Scaler SDE Full-Stack
 assignment. Two independent applications talk over HTTP:
@@ -622,9 +622,11 @@ two AMI demos always use their real recordings.
 
 ## Known limitations
 
-1. **Live Gemini is quota-blocked on the current free-tier key** (20 requests/day). The application
-   now falls back to a clearly labelled local extractive summary/AskFred path, so the demo remains
-   usable; rerun the live scripts after quota resets or use a key with quota for true model output.
+1. **Live AI uses Groq as the working fallback.** Gemini's free-tier daily quota is exhausted
+   (20 requests/day) on the current key, so summaries and AskFred use Groq
+   (`qwen/qwen3.8-27b`). Groq's free tier also caps output at 1000 tokens/minute: a single
+   summary/regeneration works, but rapid repeated regenerations can return a rate-limit message.
+   If both providers are unavailable, the app shows a clearly labelled local extractive answer.
 2. **The AMI demo transcripts are automatic model output, not manually verified.** Recognition
    errors may exist; supplied words, labels and timestamps are preserved and sub-second values are
    rounded to the existing whole-second schema.
@@ -660,26 +662,55 @@ two AMI demos always use their real recordings.
 18. **Invite delivery is not connected.** The rail Invite dialog validates an email and confirms
     locally; no email is sent.
 
-## Deployment readiness
+## Assumptions
 
-The repo is ready for a clean clone: `requirements.txt` includes the upload, PDF and test
-dependencies, `.env.example` has placeholders, `storage/` and databases are ignored, and
-`npm run build` succeeds.
+- **Single default user.** The assignment allows assuming a logged-in user. There is no login,
+  session or team sharing; a single owner (`mehak@firefliesclone.app`) owns the library.
+- **AI may be seeded, mocked or LLM-generated.** Gemini is the primary provider and Groq is the
+  live fallback. If both are unavailable, the app labels a local extractive answer instead of
+  inventing content.
+- **Placeholders are intentional.** Real-time call capture, speech-to-text, OAuth integrations,
+  live voice agents and team collaboration are out of scope and are marked as such.
+- **SQLite and local audio.** A deployed instance needs a persistent disk, or you can move
+  `DATABASE_URL` to Postgres and audio to object storage.
+- **Browser-local assistant data.** Chat history, daily briefs, personal tasks, integration
+  toggles, bots and notebook channels use `localStorage`, not SQLite.
 
-To deploy:
+## Deployment
 
-1. **Backend** on a host with a persistent disk:
-   - set `DATABASE_URL` to a durable SQLite path (or move to Postgres with SQLAlchemy),
-   - set `AUDIO_STORAGE_DIR` to a persistent mounted folder,
-   - set `ALLOWED_ORIGINS` to the deployed frontend origin,
-   - set `GEMINI_API_KEY` as a secret environment variable.
-2. **Frontend** on Vercel or similar: set `NEXT_PUBLIC_API_URL` to the backend URL, then
-   `npm run build`.
-3. Run `uvicorn app.main:app --host 0.0.0.0 --port 8000` (or a process manager) and serve the
-   Next.js build.
-4. Verify `GET /api/health`, upload a small WAV, and request it with a `Range` header.
+The repository is public at
+<https://github.com/MehakChhabra-18/fireflies.aiClone>. The only remaining submission item is the
+**hosted demo URL**. The included `render.yaml` and `DEPLOYMENT.md` make that a few clicks.
 
-No deployment was claimed or performed in this environment.
+### Option A — Render (backend + frontend)
+
+1. Push the repository to GitHub (already done).
+2. In Render: **New → Blueprint**, select the repository, and apply `render.yaml`.
+3. Set `GEMINI_API_KEY` and `GROQ_API_KEY` as secret environment variables.
+4. When the backend is live, set the frontend's `NEXT_PUBLIC_API_URL` to the backend URL, and set
+   the backend's `ALLOWED_ORIGINS` to `["https://<frontend-url>"]`.
+5. Redeploy the frontend so the build picks up `NEXT_PUBLIC_API_URL`.
+6. Open the frontend URL, verify `GET /api/health`, and run through the demo.
+
+### Option B — Vercel + Render
+
+- Deploy `backend/` to Render as a Python web service with a persistent disk (see `DEPLOYMENT.md`).
+- Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_URL=https://<backend-url>`.
+- Set `ALLOWED_ORIGINS` on the backend to the Vercel URL.
+
+### Required environment variables
+
+```env
+DATABASE_URL=sqlite:////var/data/meetly.db
+AUDIO_STORAGE_DIR=/var/data/audio
+ALLOWED_ORIGINS=["https://<frontend-url>"]
+GEMINI_API_KEY=<secret>
+GROQ_API_KEY=<secret>
+GROQ_MODEL=qwen/qwen3.8-27b
+NEXT_PUBLIC_API_URL=https://<backend-url>
+```
+
+No hosted deployment is claimed in this environment; `DEPLOYMENT.md` contains the exact steps.
 
 ## Phase history
 

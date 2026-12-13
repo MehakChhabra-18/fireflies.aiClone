@@ -230,6 +230,10 @@ def _generate_groq(system_instruction: str, prompt: str, temperature: float) -> 
                     {"role": "user", "content": prompt},
                 ],
                 "temperature": temperature,
+                # Groq's free tier enforces an output-tokens-per-minute cap
+                # (1000 on qwen). Keep the budget below it so summaries and
+                # AskFred answers are not rejected with HTTP 429.
+                "max_tokens": 800,
             }
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
