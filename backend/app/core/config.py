@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     # Gemini (Google Gen AI SDK). The key is read server-side only and is
     # never serialised to the frontend.
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: int = 25
 
     # Groq fallback (OpenAI-compatible chat completions). Leave the key empty to

@@ -85,7 +85,7 @@ assignment. Two independent applications talk over HTTP:
 | --- | --- |
 | Frontend | Next.js 16.5 (App Router, Cache Components), React 19.3, TypeScript 5, Tailwind CSS 4, lucide-react |
 | Backend | Python 3.11+ (tested on 3.14), FastAPI 0.168, Starlette 1.10, SQLAlchemy 2.1, Pydantic 2, SQLite |
-| AI | `google-genai` SDK, default model `gemini-3.5-flash` |
+| AI | `google-genai` SDK, default model `gemini-3.5-flash-lite` |
 | PDF | ReportLab 5.1 with bundled Vera fonts (`pypdf` for export tests) |
 | Files | MP3/WAV recordings on the backend filesystem; metadata in SQLite |
 
@@ -260,7 +260,7 @@ npm start
 | `AUDIO_STORAGE_DIR` | `backend/.env` | `backend/storage/audio` | Folder for uploaded recordings; use an absolute mounted path in deployment |
 | `MAX_AUDIO_UPLOAD_MB` | `backend/.env` | `50` | Per-file upload limit (enforced while streaming) |
 | `GEMINI_API_KEY` | `backend/.env` | empty | Server-side only; never sent to the browser |
-| `GEMINI_MODEL` | `backend/.env` | `gemini-3.5-flash` | Any Gemini text model available to the key |
+| `GEMINI_MODEL` | `backend/.env` | `gemini-3.5-flash-lite` | Any Gemini text model available to the key; a retired/quota-exhausted model automatically retries on the lite fallback |
 | `GEMINI_TIMEOUT_SECONDS` | `backend/.env` | `90` | Per-request Gemini timeout |
 
 `backend/.env` is git-ignored and `backend/.gitignore` also ignores `storage/`, `*.db` and
@@ -270,13 +270,14 @@ npm start
 
 1. Create a key at <https://aistudio.google.com/apikey>.
 2. Put it in `backend/.env` as `GEMINI_API_KEY=...` (never in frontend code or Git).
-3. Leave `GEMINI_MODEL` empty to use `gemini-3.5-flash`, or set another model your key can use.
+3. Leave `GEMINI_MODEL` empty to use `gemini-3.5-flash-lite`, or set another model your key can use.
 4. Restart the backend. Without a key the app still works: seeded summaries display, imports work,
    and summary/AskFred requests use the clearly labelled local extractive fallback.
 
 Gemini's free tier is limited to **20 generate-content requests per day** per model/project. When
-that quota is exhausted the API returns `429 RESOURCE_EXHAUSTED`; this app falls back to local
-extractive summary/AskFred output and labels it as a local fallback rather than pretending it is AI.
+that quota is exhausted the API returns `429 RESOURCE_EXHAUSTED`; this app retries the same request
+on `gemini-3.5-flash-lite`, then Groq, and finally saves a clearly labelled local extractive
+summary/AskFred answer instead of pretending it is AI.
 
 ## Audio storage and playback
 
@@ -333,7 +334,7 @@ Failure behavior is explicit and safe:
   local extractive summary labelled `local-extractive`, with a `notice` explaining that it quotes
   transcript wording and is not AI-written.
 
-The UI shows a “Generating with Gemini” status with skeleton rows for a first summary, a
+The UI shows a “Generating AI summary” status with skeleton rows for a first summary, a
 “Regenerating…” state that keeps the current summary visible, an error banner, an amber notice for a
 local fallback, and explicit empty copy for key points, decisions and next steps that were not found.
 

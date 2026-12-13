@@ -159,7 +159,7 @@ export function SummaryPanel({
               <EmptyCopy>
                 {summary.generatedBy
                   ? "No key points were generated for this meeting."
-                  : "This stored summary has no key points. Regenerate with Gemini to add them."}
+                  : "This stored summary has no key points. Regenerate with AI to add them."}
               </EmptyCopy>
             )}
           </div>

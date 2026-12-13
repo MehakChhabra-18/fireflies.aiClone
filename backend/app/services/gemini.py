@@ -24,7 +24,11 @@ from app.services.errors import AIGenerationError
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+# If the configured model is retired or its free-tier quota is exhausted, retry
+# the same request on this model before falling back to Groq. This keeps the
+# deployed app working even when GEMINI_MODEL still points at an older model.
+GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
 GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 TIMEOUT_STATUS = 504
@@ -121,8 +125,34 @@ def _json_ok(text: str) -> bool:
         return False
 
 
+def _model_candidates() -> list[str]:
+    """Configured Gemini model first, then the current lite fallback."""
+
+    configured = model_name()
+    candidates = [configured]
+    if GEMINI_FALLBACK_MODEL not in candidates:
+        candidates.append(GEMINI_FALLBACK_MODEL)
+    return candidates
+
+
+def _is_model_specific(exc: Exception) -> bool:
+    """True when another model may succeed (retired model or exhausted quota)."""
+
+    code = getattr(exc, "code", None)
+    text = str(exc)
+    return (
+        code in (404, 429)
+        or "RESOURCE_EXHAUSTED" in text
+        or "no longer available" in text
+    )
+
+
 def _generate_gemini(system_instruction: str, prompt: str, temperature: float) -> str:
-    """Send one Gemini request asking for JSON, with a bounded retry."""
+    """Send one Gemini request asking for JSON, with a bounded retry.
+
+    If the configured model is retired or its quota is exhausted, the same
+    request is tried once on `GEMINI_FALLBACK_MODEL` before Groq is used.
+    """
 
     api_key = settings.gemini_api_key.strip()
     if not api_key:
@@ -132,60 +162,72 @@ def _generate_gemini(system_instruction: str, prompt: str, temperature: float) -
             fallback=True,
         )
 
-    model = model_name()
+    models = _model_candidates()
     attempt_timeout = max(5, min(settings.gemini_timeout_seconds, ATTEMPT_TIMEOUT_SECONDS))
     last_error: Exception | None = None
+    last_model = models[-1]
 
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        client = genai.Client(
-            api_key=api_key,
-            http_options=types.HttpOptions(timeout=attempt_timeout * 1000),
-        )
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_instruction,
-                    response_mime_type="application/json",
-                    temperature=temperature,
-                ),
+    for model in models:
+        last_model = model
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(timeout=attempt_timeout * 1000),
             )
-            text = response.text
-            if text and text.strip():
-                _remember_model(model)
-                return text
-            last_error = AIGenerationError(
-                "Gemini returned an empty response. Please try again.",
-                UPSTREAM_STATUS,
-                fallback=True,
-            )
-            logger.warning(
-                "Gemini returned an empty response on attempt %d/%d (model=%s)",
-                attempt,
-                MAX_ATTEMPTS,
-                model,
-            )
-        except Exception as exc:  # noqa: BLE001 - normalise every SDK failure
-            last_error = exc
-            retryable = _is_retryable(exc)
-            logger.warning(
-                "Gemini attempt %d/%d failed (model=%s, type=%s, retryable=%s): %s",
-                attempt,
-                MAX_ATTEMPTS,
-                model,
-                type(exc).__name__,
-                retryable,
-                str(exc)[:200],
-            )
-            if not retryable:
-                break
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        response_mime_type="application/json",
+                        temperature=temperature,
+                    ),
+                )
+                text = response.text
+                if text and text.strip():
+                    _remember_model(model)
+                    return text
+                last_error = AIGenerationError(
+                    "Gemini returned an empty response. Please try again.",
+                    UPSTREAM_STATUS,
+                    fallback=True,
+                )
+                logger.warning(
+                    "Gemini returned an empty response on attempt %d/%d (model=%s)",
+                    attempt,
+                    MAX_ATTEMPTS,
+                    model,
+                )
+            except Exception as exc:  # noqa: BLE001 - normalise every SDK failure
+                last_error = exc
+                retryable = _is_retryable(exc)
+                logger.warning(
+                    "Gemini attempt %d/%d failed (model=%s, type=%s, retryable=%s): %s",
+                    attempt,
+                    MAX_ATTEMPTS,
+                    model,
+                    type(exc).__name__,
+                    retryable,
+                    str(exc)[:200],
+                )
+                if _is_model_specific(exc) or not retryable:
+                    break
+
+        if last_error is None:
+            continue
+        if isinstance(last_error, AIGenerationError):
+            # Empty response: try the fallback model.
+            continue
+        if _is_model_specific(last_error) or _is_retryable(last_error):
+            continue
+        break
 
     assert last_error is not None
     logger.error(
-        "Gemini request failed after %d attempt(s) (model=%s)",
-        MAX_ATTEMPTS,
-        model,
+        "Gemini request failed after trying %s (last model=%s)",
+        ", ".join(models),
+        last_model,
         exc_info=last_error,
     )
     if isinstance(last_error, AIGenerationError):
@@ -194,7 +236,7 @@ def _generate_gemini(system_instruction: str, prompt: str, temperature: float) -
         raise AIGenerationError(
             "Gemini timed out. Please try again.", TIMEOUT_STATUS, fallback=True
         ) from last_error
-    raise _upstream_error(last_error, model) from last_error
+    raise _upstream_error(last_error, last_model) from last_error
 
 
 def _generate_groq(system_instruction: str, prompt: str, temperature: float) -> str:

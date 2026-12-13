@@ -401,7 +401,7 @@ export function MeetingForm({
         ) : null}
       </div>
 
-      <div className="-mx-5 -mb-4 mt-5 flex items-center justify-end gap-2 border-t border-line bg-surface/60 px-5 py-3.5">
+      <div className="-mx-5 mt-5 flex items-center justify-end gap-2 border-t border-line bg-surface/60 px-5 py-3.5">
         <Button variant="secondary" type="button" onClick={onCancel} disabled={submitting}>
           Cancel
         </Button>
