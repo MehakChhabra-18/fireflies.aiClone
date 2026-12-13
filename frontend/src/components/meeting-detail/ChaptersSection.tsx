@@ -52,6 +52,8 @@ export function ChaptersSection({ topics, position, onSeek }: ChaptersSectionPro
                   type="button"
                   onClick={() => onSeek(start)}
                   aria-current={isActive ? "true" : undefined}
+                  aria-label={`Jump to chapter ${chapter.name} at ${formatClock(start)}`}
+                  title={`Seek to ${formatClock(start)}`}
                   className={cn(
                     "flex w-full items-start gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",

@@ -15,6 +15,7 @@ import type { MeetingDetailData, UseMeetingDetailResult } from "@/hooks/useMeeti
 import { useMediaPlayer } from "@/hooks/useMediaPlayer";
 import { useNoteTags } from "@/hooks/useNoteTags";
 import { exportsApi, meetingsApi } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/format";
 import { escapeHtml, summaryToNoteHtml } from "@/lib/note";
 import type { Meeting, MeetingUpdateInput, TranscriptSegment } from "@/types/meeting";
@@ -54,6 +55,7 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
+  const [view, setView] = useState<"both" | "summary" | "transcript">("both");
 
   const noteMeeting = {
     id: meeting.id,
@@ -64,12 +66,15 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
   const measured = segments.some((segment) => !segment.timestampsEstimated);
 
   const handleGenerate = async () => {
-    const stats = await detail.generate();
-    if (stats) {
-      toast.success(
-        "AI summary ready",
-        `${stats.actionItemsAdded} new action item${stats.actionItemsAdded === 1 ? "" : "s"}, ${stats.chaptersTotal} chapter${stats.chaptersTotal === 1 ? "" : "s"}.`,
-      );
+    const result = await detail.generate();
+    if (result) {
+      const { stats } = result;
+      const detailText = `${stats.actionItemsAdded} new action item${stats.actionItemsAdded === 1 ? "" : "s"}, ${stats.chaptersTotal} chapter${stats.chaptersTotal === 1 ? "" : "s"}.`;
+      if (result.notice) {
+        toast.info("Summary generated locally", detailText);
+      } else {
+        toast.success("AI summary ready", detailText);
+      }
     } else {
       toast.error("AI generation failed", "See the summary panel for details.");
     }
@@ -131,6 +136,8 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
             source: "meeting",
           })
         }
+        onAskFred={() => router.push(`/askfred?meetingId=${meeting.id}`)}
+        onOpenNotes={() => router.push(`/notebook?meetingId=${meeting.id}`)}
         canExportTranscript={segments.length > 0}
         canExportVtt={measured}
         canExportSummary={summary !== null}
@@ -151,61 +158,108 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
         />
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-        <SummaryPanel
-          summary={summary}
-          actionItems={actionItems}
-          topics={topics}
-          participants={meeting.participants}
-          position={player.position}
-          hasTranscript={segments.length > 0}
-          generating={detail.generating}
-          generateError={detail.generateError}
-          onGenerate={() => void handleGenerate()}
-          onSeek={player.seek}
-          onCreateActionItem={detail.createActionItem}
-          onUpdateActionItem={detail.updateActionItem}
-          onSaveToNotebook={
-            summary
-              ? () =>
-                  setNoteDraft({
-                    meetingId: meeting.id,
-                    meeting: noteMeeting,
-                    title: `${meeting.title} — AI summary`,
-                    content: summaryToNoteHtml({
-                      content: summary.content,
-                      decisions: summary.decisions,
-                      nextSteps: summary.nextSteps,
-                    }),
-                    source: "summary",
-                  })
-              : undefined
-          }
-        />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex rounded-lg border border-line bg-elevated p-0.5"
+          role="group"
+          aria-label="Meeting sections"
+        >
+          {(
+            [
+              ["both", "Both"],
+              ["summary", "Summary"],
+              ["transcript", "Transcript"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+              className={cn(
+                "h-8 rounded-md px-3 text-[12.5px] font-medium transition-colors",
+                view === id ? "bg-control text-ink" : "text-ink-faint hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-faint">
+          <span>
+            {segments.length} transcript {segments.length === 1 ? "segment" : "segments"}
+          </span>
+          <span aria-hidden>·</span>
+          <span>{summary ? "Summary ready" : "No summary yet"}</span>
+        </div>
+      </div>
 
-        <TranscriptPanel
-          segments={segments}
-          annotations={annotations}
-          position={player.position}
-          isPlaying={player.isPlaying}
-          onSeek={player.seek}
-          onCreateAnnotation={detail.createAnnotation}
-          onUpdateAnnotation={detail.updateAnnotation}
-          onDeleteAnnotation={detail.deleteAnnotation}
-          onSaveToNotebook={(segment: TranscriptSegment) =>
-            setNoteDraft({
-              meetingId: meeting.id,
-              meeting: noteMeeting,
-              title: `Note from ${formatClock(segment.startSeconds)} — ${segment.speakerName}`,
-              content: `<p><strong>${escapeHtml(segment.speakerName)}</strong> · ${formatClock(
-                segment.startSeconds,
-              )}</p><blockquote>${escapeHtml(segment.text)}</blockquote>`,
-              source: "transcript",
-              sourceSegmentId: segment.id,
-              sourceStartSeconds: segment.startSeconds,
-            })
-          }
-        />
+      <div
+        className={cn(
+          "mt-5 grid gap-5",
+          view === "both" && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start",
+        )}
+      >
+        {view !== "transcript" ? (
+          <SummaryPanel
+            summary={summary}
+            actionItems={actionItems}
+            topics={topics}
+            participants={meeting.participants}
+            position={player.position}
+            hasTranscript={segments.length > 0}
+            generating={detail.generating}
+            generateError={detail.generateError}
+            notice={detail.notice}
+            onGenerate={() => void handleGenerate()}
+            onSeek={player.seek}
+            onCreateActionItem={detail.createActionItem}
+            onUpdateActionItem={detail.updateActionItem}
+            onSaveToNotebook={
+              summary
+                ? () =>
+                    setNoteDraft({
+                      meetingId: meeting.id,
+                      meeting: noteMeeting,
+                      title: `${meeting.title} — AI summary`,
+                      content: summaryToNoteHtml({
+                        content: summary.content,
+                        keyPoints: summary.keyPoints,
+                        decisions: summary.decisions,
+                        nextSteps: summary.nextSteps,
+                      }),
+                      source: "summary",
+                    })
+                : undefined
+            }
+          />
+        ) : null}
+
+        {view !== "summary" ? (
+          <TranscriptPanel
+            segments={segments}
+            annotations={annotations}
+            position={player.position}
+            isPlaying={player.isPlaying}
+            onSeek={player.seek}
+            onCreateAnnotation={detail.createAnnotation}
+            onUpdateAnnotation={detail.updateAnnotation}
+            onDeleteAnnotation={detail.deleteAnnotation}
+            onSaveToNotebook={(segment: TranscriptSegment) =>
+              setNoteDraft({
+                meetingId: meeting.id,
+                meeting: noteMeeting,
+                title: `Note from ${formatClock(segment.startSeconds)} — ${segment.speakerName}`,
+                content: `<p><strong>${escapeHtml(segment.speakerName)}</strong> · ${formatClock(
+                  segment.startSeconds,
+                )}</p><blockquote>${escapeHtml(segment.text)}</blockquote>`,
+                source: "transcript",
+                sourceSegmentId: segment.id,
+                sourceStartSeconds: segment.startSeconds,
+              })
+            }
+          />
+        ) : null}
       </div>
 
       {noteDraft ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Sparkles } from "lucide-react";
+import { AlertCircle, Info, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/common/Button";
 import { formatMeetingDate } from "@/lib/format";
@@ -11,6 +11,7 @@ export interface AIStatusCardProps {
   hasTranscript: boolean;
   generating: boolean;
   generateError: string | null;
+  notice: string | null;
   onGenerate: () => void;
 }
 
@@ -21,10 +22,16 @@ interface StatusCopy {
 
 function statusCopy(summary: Summary | null, generating: boolean): StatusCopy {
   if (generating) {
-    return {
-      title: "Generating with Gemini",
-      detail: "Reading the transcript and drafting the summary, action items and chapters.",
-    };
+    return summary
+      ? {
+          title: "Regenerating with Gemini",
+          detail:
+            "The current summary stays visible until the new one has validated and saved. If generation fails, nothing is replaced.",
+        }
+      : {
+          title: "Generating with Gemini",
+          detail: "Reading the transcript and drafting the summary, action items and chapters.",
+        };
   }
   if (!summary) {
     return {
@@ -57,6 +64,7 @@ export function AIStatusCard({
   hasTranscript,
   generating,
   generateError,
+  notice,
   onGenerate,
 }: AIStatusCardProps) {
   const copy = statusCopy(summary, generating);
@@ -75,6 +83,16 @@ export function AIStatusCard({
           <p className="mt-0.5 text-[12px] leading-relaxed text-ink-faint">{copy.detail}</p>
         </div>
       </div>
+
+      {notice ? (
+        <div
+          role="status"
+          className="mt-3 flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-[12.5px] leading-relaxed text-warning"
+        >
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>{notice}</span>
+        </div>
+      ) : null}
 
       {generateError ? (
         <div

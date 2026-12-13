@@ -68,6 +68,8 @@ export interface ImportTranscriptModalProps {
   onImported?: (meeting: Meeting) => void;
   /** A recording chosen from the Uploads drop zone. */
   initialAudio?: File | null;
+  /** Open on the file drop zone or the paste-text tab. */
+  initialSource?: "file" | "paste";
 }
 
 /** Create a meeting from a transcript and/or recording: choose, preview, then import. */
@@ -76,6 +78,7 @@ export function ImportTranscriptModal({
   onClose,
   onImported,
   initialAudio = null,
+  initialSource = "file",
 }: ImportTranscriptModalProps) {
   if (!open) return null;
   return (
@@ -83,6 +86,7 @@ export function ImportTranscriptModal({
       onClose={onClose}
       onImported={onImported}
       initialAudio={initialAudio}
+      initialSource={initialSource}
     />
   );
 }
@@ -91,11 +95,12 @@ function ImportTranscriptDialog({
   onClose,
   onImported,
   initialAudio = null,
+  initialSource = "file",
 }: Omit<ImportTranscriptModalProps, "open">) {
   const router = useRouter();
   const toast = useToast();
 
-  const [source, setSource] = useState<Source>("file");
+  const [source, setSource] = useState<Source>(initialSource);
   const [file, setFile] = useState<LoadedTranscriptFile | null>(null);
   const [pasted, setPasted] = useState("");
   const [audioFile, setAudioFile] = useState<File | null>(initialAudio);

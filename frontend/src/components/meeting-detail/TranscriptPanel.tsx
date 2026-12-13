@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, FileText, Highlighter } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 
 import { Button } from "@/components/common/Button";
 import { SearchInput } from "@/components/common/SearchInput";
@@ -64,6 +64,8 @@ export function TranscriptPanel({
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const [onlyAnnotated, setOnlyAnnotated] = useState(false);
+  const [speaker, setSpeaker] = useState("");
+  const [renderLimit, setRenderLimit] = useState(120);
   const [commentSegment, setCommentSegment] = useState<TranscriptSegment | null>(null);
   const [savingComment, setSavingComment] = useState(false);
   const [busySegmentId, setBusySegmentId] = useState<string | null>(null);
@@ -74,27 +76,44 @@ export function TranscriptPanel({
   );
   const highlightedCount = annotations.filter((annotation) => annotation.isHighlighted).length;
   const commentCount = annotations.filter((annotation) => annotation.comment).length;
-  const visibleSegments = useMemo(
+  const speakers = useMemo(() => {
+    const seen = new Set<string>();
+    for (const segment of segments) {
+      if (segment.speakerName) seen.add(segment.speakerName);
+    }
+    return [...seen].sort((a, b) => a.localeCompare(b));
+  }, [segments]);
+  const baseSegments = useMemo(
     () =>
-      onlyAnnotated
-        ? segments.filter((segment) => annotationBySegment.has(segment.id))
-        : segments,
-    [segments, annotationBySegment, onlyAnnotated],
+      segments.filter(
+        (segment) =>
+          (!onlyAnnotated || annotationBySegment.has(segment.id)) &&
+          (!speaker || segment.speakerName === speaker),
+      ),
+    [segments, annotationBySegment, onlyAnnotated, speaker],
   );
 
   const needle = query.trim().toLowerCase();
   const matches = useMemo(
     () =>
       needle
-        ? visibleSegments.filter((segment) => segment.text.toLowerCase().includes(needle))
+        ? baseSegments.filter((segment) => segment.text.toLowerCase().includes(needle))
         : [],
-    [visibleSegments, needle],
+    [baseSegments, needle],
   );
 
   const currentIndex = matches.length > 0 ? cursor % matches.length : 0;
   const currentMatch = matches[currentIndex];
   const activeIndex = useMemo(() => findActiveIndex(segments, position), [segments, position]);
   const activeId = segments[activeIndex]?.id;
+  const currentMatchIndex = currentMatch
+    ? baseSegments.findIndex((segment) => segment.id === currentMatch.id)
+    : -1;
+  const activeBaseIndex = activeId
+    ? baseSegments.findIndex((segment) => segment.id === activeId)
+    : -1;
+  const effectiveLimit = Math.max(renderLimit, currentMatchIndex + 1, activeBaseIndex + 1);
+  const renderedSegments = baseSegments.slice(0, effectiveLimit);
   const commentAnnotation = commentSegment
     ? (annotationBySegment.get(commentSegment.id) ?? null)
     : null;
@@ -115,31 +134,46 @@ export function TranscriptPanel({
     setCursor((current) => (current + delta + matches.length) % matches.length);
   };
 
-  const toggleHighlight = async (segment: TranscriptSegment) => {
-    const annotation = annotationBySegment.get(segment.id) ?? null;
-    setBusySegmentId(segment.id);
-    try {
-      if (annotation === null) {
-        await onCreateAnnotation({
-          segmentId: segment.id,
-          isHighlighted: true,
-          comment: null,
-        });
-      } else if (annotation.isHighlighted) {
-        if (annotation.comment) {
-          await onUpdateAnnotation(annotation.id, { isHighlighted: false });
+  const toggleHighlight = useCallback(
+    async (segment: TranscriptSegment) => {
+      const annotation = annotationBySegment.get(segment.id) ?? null;
+      setBusySegmentId(segment.id);
+      try {
+        if (annotation === null) {
+          await onCreateAnnotation({
+            segmentId: segment.id,
+            isHighlighted: true,
+            comment: null,
+          });
+        } else if (annotation.isHighlighted) {
+          if (annotation.comment) {
+            await onUpdateAnnotation(annotation.id, { isHighlighted: false });
+          } else {
+            await onDeleteAnnotation(annotation.id);
+          }
         } else {
-          await onDeleteAnnotation(annotation.id);
+          await onUpdateAnnotation(annotation.id, { isHighlighted: true });
         }
-      } else {
-        await onUpdateAnnotation(annotation.id, { isHighlighted: true });
+      } catch (error: unknown) {
+        toast.error("Could not update highlight", errorMessage(error, "Please try again."));
+      } finally {
+        setBusySegmentId(null);
       }
-    } catch (error: unknown) {
-      toast.error("Could not update highlight", errorMessage(error, "Please try again."));
-    } finally {
-      setBusySegmentId(null);
-    }
-  };
+    },
+    [annotationBySegment, onCreateAnnotation, onDeleteAnnotation, onUpdateAnnotation, toast],
+  );
+
+  const openComment = useCallback((segment: TranscriptSegment) => {
+    setCommentSegment(segment);
+  }, []);
+
+  const saveToNotebookRef = useRef(onSaveToNotebook);
+  useEffect(() => {
+    saveToNotebookRef.current = onSaveToNotebook;
+  }, [onSaveToNotebook]);
+  const saveSegmentToNotebook = useCallback((segment: TranscriptSegment) => {
+    saveToNotebookRef.current(segment);
+  }, []);
 
   const saveComment = async (comment: string) => {
     if (!commentSegment) return;
@@ -192,7 +226,10 @@ export function TranscriptPanel({
             <h2 className="text-[13px] font-semibold text-ink">Transcript</h2>
             <div className="flex items-center gap-2 text-[12px] text-ink-faint">
               <span>
-                {segments.length} {segments.length === 1 ? "segment" : "segments"}
+                {baseSegments.length !== segments.length
+                  ? `${baseSegments.length} of ${segments.length}`
+                  : segments.length}{" "}
+                {segments.length === 1 ? "segment" : "segments"}
               </span>
               {annotations.length > 0 ? (
                 <span className="inline-flex items-center gap-1 text-warning">
@@ -211,12 +248,37 @@ export function TranscriptPanel({
                 onValueChange={(value) => {
                   setQuery(value);
                   setCursor(0);
+                  setRenderLimit(120);
                 }}
                 onSubmit={() => stepMatch(1)}
                 placeholder="Search transcript"
                 aria-label="Search transcript"
                 className="min-w-0 flex-1"
               />
+              {speakers.length > 1 ? (
+                <>
+                  <label htmlFor="transcript-speaker" className="sr-only">
+                    Filter transcript by speaker
+                  </label>
+                  <select
+                    id="transcript-speaker"
+                    value={speaker}
+                    onChange={(event) => {
+                      setSpeaker(event.target.value);
+                      setRenderLimit(120);
+                      setCursor(0);
+                    }}
+                    className="h-8 max-w-[160px] shrink-0 rounded-md border border-line bg-elevated px-2 text-[12px] text-ink outline-none transition-colors hover:border-line-strong focus:border-accent/60"
+                  >
+                    <option value="">All speakers</option>
+                    {speakers.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : null}
               {annotations.length > 0 ? (
                 <Button
                   variant={onlyAnnotated ? "secondary" : "ghost"}
@@ -225,6 +287,7 @@ export function TranscriptPanel({
                   aria-pressed={onlyAnnotated}
                   onClick={() => {
                     setOnlyAnnotated((value) => !value);
+                    setRenderLimit(120);
                     setCursor(0);
                   }}
                   icon={<Highlighter className="h-3.5 w-3.5" aria-hidden />}
@@ -275,25 +338,35 @@ export function TranscriptPanel({
               This meeting has no transcript segments, so there is nothing to search or play back.
             </p>
           </div>
-        ) : visibleSegments.length === 0 ? (
+        ) : baseSegments.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
             <Highlighter className="h-5 w-5 text-ink-faint" aria-hidden />
-            <p className="mt-3 text-[13px] font-medium text-ink">No highlights yet</p>
+            <p className="mt-3 text-[13px] font-medium text-ink">
+              {onlyAnnotated ? "No highlights yet" : speaker ? "No segments for this speaker" : "No segments to show"}
+            </p>
             <p className="mt-1 max-w-xs text-[12.5px] leading-relaxed text-ink-faint">
-              Hover a transcript turn and use the highlighter or comment button.
+              {onlyAnnotated
+                ? "Hover a transcript turn and use the highlighter or comment button."
+                : speaker
+                  ? `There are no transcript turns attributed to ${speaker}.`
+                  : "Try clearing the current transcript filters."}
             </p>
             <Button
               variant="secondary"
               size="sm"
               className="mt-4"
-              onClick={() => setOnlyAnnotated(false)}
+              onClick={() => {
+                setOnlyAnnotated(false);
+                setSpeaker("");
+                setRenderLimit(120);
+              }}
             >
               Show all segments
             </Button>
           </div>
         ) : (
           <ol className="max-h-[70vh] min-h-0 space-y-0.5 overflow-y-auto p-2">
-            {visibleSegments.map((segment) => (
+            {renderedSegments.map((segment) => (
               <TranscriptSegmentRow
                 key={segment.id}
                 segment={segment}
@@ -302,12 +375,26 @@ export function TranscriptPanel({
                 isCurrentMatch={segment.id === currentMatch?.id}
                 query={needle ? query : ""}
                 onSeek={onSeek}
-                onToggleHighlight={() => void toggleHighlight(segment)}
-                onOpenComment={() => setCommentSegment(segment)}
-                onSaveToNotebook={() => onSaveToNotebook(segment)}
+                onToggleHighlight={toggleHighlight}
+                onOpenComment={openComment}
+                onSaveToNotebook={saveSegmentToNotebook}
                 busy={busySegmentId === segment.id}
               />
             ))}
+            {baseSegments.length > effectiveLimit ? (
+              <li className="p-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() =>
+                    setRenderLimit(Math.min(baseSegments.length, effectiveLimit + 120))
+                  }
+                >
+                  Show {Math.min(120, baseSegments.length - effectiveLimit)} more segments
+                </Button>
+              </li>
+            ) : null}
           </ol>
         )}
       </section>

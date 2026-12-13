@@ -1,5 +1,7 @@
 "use client";
 
+import { memo } from "react";
+
 import { Highlighter, MessageSquareText, NotebookPen, Pencil } from "lucide-react";
 
 import { Avatar } from "@/components/common/Avatar";
@@ -16,9 +18,9 @@ export interface TranscriptSegmentRowProps {
   isCurrentMatch: boolean;
   query: string;
   onSeek: (seconds: number) => void;
-  onToggleHighlight: () => void;
-  onOpenComment: () => void;
-  onSaveToNotebook: () => void;
+  onToggleHighlight: (segment: TranscriptSegment) => void;
+  onOpenComment: (segment: TranscriptSegment) => void;
+  onSaveToNotebook: (segment: TranscriptSegment) => void;
   busy?: boolean;
 }
 
@@ -26,7 +28,7 @@ const actionClass =
   "flex h-7 w-7 items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-white/[0.07] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-40";
 
 /** One speaker turn with seek, highlight and comment actions. */
-export function TranscriptSegmentRow({
+export const TranscriptSegmentRow = memo(function TranscriptSegmentRow({
   segment,
   annotation,
   isActive,
@@ -46,7 +48,7 @@ export function TranscriptSegmentRow({
     <li
       id={`segment-${segment.id}`}
       className={cn(
-        "group scroll-mt-2 overflow-hidden rounded-lg border-l-2 transition-colors",
+        "transcript-row group scroll-mt-2 overflow-hidden rounded-lg border-l-2 transition-colors",
         isActive
           ? "border-accent bg-accent-soft/50"
           : highlighted
@@ -94,7 +96,7 @@ export function TranscriptSegmentRow({
         <div className="flex shrink-0 items-center gap-0.5 py-2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <button
             type="button"
-            onClick={onToggleHighlight}
+            onClick={() => onToggleHighlight(segment)}
             aria-label={highlighted ? "Remove highlight" : "Highlight segment"}
             aria-pressed={highlighted}
             title={highlighted ? "Remove highlight" : "Highlight segment"}
@@ -105,7 +107,7 @@ export function TranscriptSegmentRow({
           </button>
           <button
             type="button"
-            onClick={onOpenComment}
+            onClick={() => onOpenComment(segment)}
             aria-label={hasComment ? "Edit comment" : "Add comment"}
             title={hasComment ? "Edit comment" : "Add comment"}
             disabled={busy}
@@ -115,7 +117,7 @@ export function TranscriptSegmentRow({
           </button>
           <button
             type="button"
-            onClick={onSaveToNotebook}
+            onClick={() => onSaveToNotebook(segment)}
             aria-label="Save to notebook"
             title="Save to notebook"
             disabled={busy}
@@ -134,7 +136,7 @@ export function TranscriptSegmentRow({
           </p>
           <button
             type="button"
-            onClick={onOpenComment}
+            onClick={() => onOpenComment(segment)}
             aria-label="Edit comment"
             className={cn(actionClass, "h-6 w-6 shrink-0")}
           >
@@ -144,6 +146,6 @@ export function TranscriptSegmentRow({
       ) : null}
     </li>
   );
-}
+});
 
 export default TranscriptSegmentRow;

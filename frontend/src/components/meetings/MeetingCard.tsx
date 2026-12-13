@@ -27,7 +27,7 @@ export interface MeetingCardProps {
 export function MeetingCard({ meeting, className }: MeetingCardProps) {
   return (
     <Link
-      href="/meetings"
+      href={`/meetings/${meeting.id}`}
       className={cn(
         "group flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5",
         "transition-colors duration-150 hover:border-line-strong hover:bg-elevated",

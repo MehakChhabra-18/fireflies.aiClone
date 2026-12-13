@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CalendarDays, Clock, Download, ExternalLink, FileCode2, FileDown, FileText, NotebookPen, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Download, ExternalLink, FileCode2, FileDown, FileText, MoreHorizontal, NotebookPen, NotebookTabs, Pencil, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Avatar } from "@/components/common/Avatar";
@@ -19,6 +19,8 @@ export interface MeetingDetailHeaderProps {
   onDelete: () => void;
   onExport: (kind: ExportKind) => void;
   onAddToNotebook: () => void;
+  onAskFred: () => void;
+  onOpenNotes: () => void;
   canExportTranscript: boolean;
   canExportVtt: boolean;
   canExportSummary: boolean;
@@ -31,6 +33,8 @@ export function MeetingDetailHeader({
   onDelete,
   onExport,
   onAddToNotebook,
+  onAskFred,
+  onOpenNotes,
   canExportTranscript,
   canExportVtt,
   canExportSummary,
@@ -109,30 +113,29 @@ export function MeetingDetailHeader({
 
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
           <Button
-            variant="secondary"
+            variant="primary"
             size="sm"
-            icon={<NotebookPen className="h-3.5 w-3.5" aria-hidden />}
-            onClick={onAddToNotebook}
+            icon={<Sparkles className="h-3.5 w-3.5" aria-hidden />}
+            onClick={onAskFred}
           >
-            Add to Notebook
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<FileDown className="h-3.5 w-3.5" aria-hidden />}
-            onClick={() => onExport("meeting-pdf")}
-          >
-            Export PDF
+            Ask Fred
           </Button>
           <Dropdown
             align="end"
             width={250}
             items={[
               {
+                id: "pdf",
+                label: "PDF meeting packet",
+                icon: FileDown,
+                onSelect: () => onExport("meeting-pdf"),
+              },
+              {
                 id: "txt",
                 label: "Transcript (.txt)",
                 icon: FileText,
                 disabled: !canExportTranscript,
+                separatorBefore: true,
                 onSelect: () => onExport("transcript-txt"),
               },
               {
@@ -167,23 +170,54 @@ export function MeetingDetailHeader({
               </button>
             )}
           />
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Pencil className="h-3.5 w-3.5" aria-hidden />}
-            onClick={onEdit}
-          >
-            Edit details
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-danger hover:text-danger"
-            icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />}
-            onClick={onDelete}
-          >
-            Delete
-          </Button>
+          <Dropdown
+            align="end"
+            width={230}
+            items={[
+              {
+                id: "notes",
+                label: "Related notes",
+                icon: NotebookTabs,
+                onSelect: onOpenNotes,
+              },
+              {
+                id: "add-note",
+                label: "Add to Notebook",
+                icon: NotebookPen,
+                onSelect: onAddToNotebook,
+              },
+              {
+                id: "edit",
+                label: "Edit details",
+                icon: Pencil,
+                separatorBefore: true,
+                onSelect: onEdit,
+              },
+              {
+                id: "delete",
+                label: "Delete meeting",
+                icon: Trash2,
+                danger: true,
+                separatorBefore: true,
+                onSelect: onDelete,
+              },
+            ]}
+            trigger={(props) => (
+              <button
+                ref={props.ref}
+                type="button"
+                onClick={props.onClick}
+                aria-expanded={props["aria-expanded"]}
+                aria-haspopup={props["aria-haspopup"]}
+                aria-controls={props["aria-controls"]}
+                aria-label="More meeting actions"
+                title="More meeting actions"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-elevated text-ink transition-colors hover:border-line-strong hover:bg-overlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                <MoreHorizontal className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          />
         </div>
       </div>
     </header>

@@ -83,7 +83,7 @@ export function MediaPlayer({
             type="button"
             onClick={() => player.skip(-SKIP_SECONDS)}
             aria-label={`Back ${SKIP_SECONDS} seconds`}
-            disabled={player.duration === 0}
+            disabled={!hasAudio || player.duration === 0}
             className={iconButton}
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
@@ -92,7 +92,7 @@ export function MediaPlayer({
             type="button"
             onClick={player.toggle}
             aria-label={player.isPlaying ? "Pause" : ended ? "Play again" : "Play"}
-            disabled={player.duration === 0}
+            disabled={!hasAudio || player.duration === 0}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-accent text-white transition-colors hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {player.isPlaying ? (
@@ -105,7 +105,7 @@ export function MediaPlayer({
             type="button"
             onClick={() => player.skip(SKIP_SECONDS)}
             aria-label={`Forward ${SKIP_SECONDS} seconds`}
-            disabled={player.duration === 0}
+            disabled={!hasAudio || player.duration === 0}
             className={iconButton}
           >
             <RotateCw className="h-4 w-4" aria-hidden />
@@ -131,7 +131,7 @@ export function MediaPlayer({
             onChange={(event) => player.seek(Number(event.target.value))}
             aria-label="Seek"
             aria-valuetext={`${current} of ${total}`}
-            disabled={player.duration === 0}
+            disabled={!hasAudio || player.duration === 0}
             className="mt-2 h-1.5 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
           />
         </div>
@@ -145,7 +145,8 @@ export function MediaPlayer({
                 const next = toSpeed(event.target.value);
                 if (next !== null) player.setSpeed(next);
               }}
-              className="h-8 rounded-md border border-line bg-elevated px-2 text-[12.5px] text-ink outline-none transition-colors hover:border-line-strong focus:border-accent/60"
+              disabled={!hasAudio}
+              className="h-8 rounded-md border border-line bg-elevated px-2 text-[12.5px] text-ink outline-none transition-colors hover:border-line-strong focus:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {PLAYBACK_SPEEDS.map((option) => (
                 <option key={option} value={String(option)}>
@@ -201,7 +202,7 @@ export function MediaPlayer({
         ) : (
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden />
-            No recording attached — transcript clock is in preview mode
+            No recording attached — attach an MP3 or WAV to play audio.
           </span>
         )}
 
