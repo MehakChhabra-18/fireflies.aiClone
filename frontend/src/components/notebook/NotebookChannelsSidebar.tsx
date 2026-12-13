@@ -1,8 +1,8 @@
 "use client";
 
-import { Hash, PanelTop, Plus, Search, Upload, Users } from "lucide-react";
+import { Hash, Lock, PanelTop, Plus, Search, Upload, Users } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Modal } from "@/components/common/Modal";
@@ -11,9 +11,9 @@ import { addChannel, readChannels, type NotebookChannel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
 
 const SIDE_NAV = [
-  { label: "My Meetings", href: "/meetings", icon: Hash },
-  { label: "All Meetings", href: "/meetings", icon: Users },
-  { label: "Voice Agent Meetings", href: "/meetings", icon: PanelTop },
+  { label: "My Meetings", href: "/meetings?channel=my", icon: Hash },
+  { label: "All Meetings", href: "/meetings?channel=all", icon: Users },
+  { label: "Voice Agent Meetings", href: "/meetings?channel=voice", icon: PanelTop },
 ] as const;
 
 function ChannelLink({
@@ -58,19 +58,40 @@ function ChannelLink({
   );
 }
 
+export type ChannelKey = "my" | "all" | "voice" | "uploads";
+
 export function NotebookChannelsSidebar({
   onNavigate,
   compact = false,
+  activeChannel,
 }: {
   onNavigate?: () => void;
   compact?: boolean;
+  activeChannel?: ChannelKey;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const active =
+    activeChannel ?? (pathname.startsWith("/notebook/uploads") ? "uploads" : "my");
   const toast = useToast();
   const [query, setQuery] = useState("");
   const [channels, setChannels] = useState<NotebookChannel[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [createDismissed, setCreateDismissed] = useState(false);
   const [name, setName] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
+
+  const createRequested =
+    searchParams.get("createChannel") === "1" && !createDismissed;
+  const showCreateModal = modalOpen || createRequested;
+  const openCreateModal = () => {
+    setCreateDismissed(false);
+    setModalOpen(true);
+  };
+  const closeCreateModal = () => {
+    setModalOpen(false);
+    setCreateDismissed(true);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setChannels(readChannels()), 0);
@@ -91,19 +112,18 @@ export function NotebookChannelsSidebar({
       toast.info("Channel already exists", clean);
       return;
     }
-    const created = addChannel(clean);
+    const created = addChannel(clean, isPrivate);
     if (!created) return;
     setChannels(readChannels());
     setName("");
-    setModalOpen(false);
+    setIsPrivate(false);
+    closeCreateModal();
     toast.success("Channel created", created.name);
   };
 
-  const uploadsActive = pathname.startsWith("/notebook/uploads");
-
   return (
     <aside
-      aria-label="Notebook channels"
+      aria-label="Channels"
       className={cn(
         "flex h-full shrink-0 flex-col border-r border-line/70 bg-surface",
         compact ? "w-[300px] px-4" : "w-[332px] px-6",
@@ -123,13 +143,14 @@ export function NotebookChannelsSidebar({
         />
       </div>
 
-      <nav aria-label="Notebook navigation" className="mt-4 flex flex-col">
+      <nav aria-label="Channels navigation" className="mt-4 flex flex-col">
         {SIDE_NAV.map((item) => (
           <ChannelLink
             key={item.label}
             href={item.href}
             icon={item.icon}
             label={item.label}
+            active={item.label === "My Meetings" ? active === "my" : item.label === "All Meetings" ? active === "all" : active === "voice"}
             onNavigate={onNavigate}
           />
         ))}
@@ -138,12 +159,12 @@ export function NotebookChannelsSidebar({
           icon={Upload}
           label="Uploads"
           badge="New"
-          active={uploadsActive}
+          active={active === "uploads"}
           onNavigate={onNavigate}
         />
       </nav>
 
-      <div className="mt-5 border-t border-line/70 pt-5">
+      <div className="mt-5 min-h-0 flex-1 overflow-y-auto border-t border-line/70 pt-5">
         <p className="px-3 text-[14.5px] font-medium text-ink-dim">All channels</p>
 
         {channels.length === 0 ? (
@@ -154,7 +175,7 @@ export function NotebookChannelsSidebar({
             </p>
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={openCreateModal}
               className="mt-4 flex h-9 items-center gap-1.5 rounded-md border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
@@ -171,7 +192,11 @@ export function NotebookChannelsSidebar({
                     onClick={onNavigate}
                     className="flex h-9 items-center gap-2.5 rounded-md px-3 text-[13.5px] text-ink-dim transition-colors hover:bg-elevated hover:text-ink"
                   >
-                    <Hash className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden />
+                    {channel.private ? (
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden />
+                    ) : (
+                      <Hash className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden />
+                    )}
                     <span className="truncate">{channel.name}</span>
                   </Link>
                 </li>
@@ -182,7 +207,7 @@ export function NotebookChannelsSidebar({
             ) : null}
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={openCreateModal}
               className="mt-2 flex h-8 items-center gap-1.5 rounded-md px-3 text-[12px] font-medium text-ink-faint transition-colors hover:bg-elevated hover:text-ink"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
@@ -193,16 +218,16 @@ export function NotebookChannelsSidebar({
       </div>
 
       <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Create channel"
+        open={showCreateModal}
+        onClose={closeCreateModal}
+        title="Create Channel"
         description="Channels keep conversations and uploads organized."
-        size="sm"
+        size="md"
         footer={
           <>
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={closeCreateModal}
               className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3.5 text-[13px] font-medium text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
             >
               Cancel
@@ -212,7 +237,7 @@ export function NotebookChannelsSidebar({
               form="create-channel-form"
               className="inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-accent-strong"
             >
-              Create channel
+              Create
             </button>
           </>
         }
@@ -227,9 +252,29 @@ export function NotebookChannelsSidebar({
             onChange={(event) => setName(event.target.value)}
             autoFocus
             maxLength={40}
-            placeholder="e.g. customer-interviews"
+            placeholder="e.g. marketing-team"
             className="mt-1.5 h-9 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent/60"
           />
+          <div className="mt-4 flex items-center justify-between">
+            <span className="text-[12.5px] font-medium text-ink">Make Private</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isPrivate}
+              onClick={() => setIsPrivate((value) => !value)}
+              className={cn(
+                "relative h-6 w-10 rounded-full transition-colors",
+                isPrivate ? "bg-accent" : "bg-line-strong",
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 h-5 w-5 rounded-full bg-white transition-[left]",
+                  isPrivate ? "left-[18px]" : "left-0.5",
+                )}
+              />
+            </button>
+          </div>
         </form>
       </Modal>
     </aside>

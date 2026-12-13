@@ -4,6 +4,12 @@ import { NotebookPage } from "@/components/notebook/NotebookPage";
 
 export const metadata: Metadata = { title: "Notebook" };
 
-export default function Page() {
-  return <NotebookPage />;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ meetingId?: string | string[] }>;
+}) {
+  const { meetingId } = await searchParams;
+  const initialMeetingId = Array.isArray(meetingId) ? (meetingId[0] ?? "") : (meetingId ?? "");
+  return <NotebookPage initialMeetingId={initialMeetingId} />;
 }

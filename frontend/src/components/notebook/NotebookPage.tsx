@@ -2,6 +2,7 @@
 
 import {
   ChevronDown,
+  Link2,
   Loader2,
   NotebookPen,
   Pin,
@@ -52,8 +53,8 @@ function NoteSkeleton() {
 }
 
 /** Notebook route: personal and meeting-linked notes with rich text and tags. */
-export function NotebookPage() {
-  const notes = useNotes();
+export function NotebookPage({ initialMeetingId = "" }: { initialMeetingId?: string }) {
+  const notes = useNotes(initialMeetingId);
   const tags = useNoteTags();
   const toast = useToast();
 
@@ -122,6 +123,20 @@ export function NotebookPage() {
           Create note
         </Button>
       </header>
+
+      {notes.filters.meetingId ? (
+        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-line bg-elevated px-3 py-1 text-[11.5px] text-ink-dim">
+          <Link2 className="h-3 w-3 text-ink-faint" aria-hidden />
+          Notes linked to this meeting
+          <button
+            type="button"
+            onClick={notes.clearFilters}
+            className="font-medium text-accent-ink transition-colors hover:text-ink"
+          >
+            Show all notes
+          </button>
+        </div>
+      ) : null}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <SearchInput
