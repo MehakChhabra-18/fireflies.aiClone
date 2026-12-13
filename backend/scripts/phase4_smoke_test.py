@@ -167,6 +167,7 @@ def main() -> int:
     )
     check("invalid participant email returns 422", status == 422, f"({status})")
 
+    meeting_id = None
     status, body = call(
         "POST",
         "/meetings/import",
@@ -256,6 +257,11 @@ def main() -> int:
                 titles = [item["title"].casefold() for item in again["actionItems"]]
                 check("regeneration does not duplicate action items", len(titles) == len(set(titles)), str(titles))
                 check("regeneration keeps the action item count stable", len(again["actionItems"]) >= first_items)
+
+    # The live summary checks can fail when Gemini/Groq are unavailable. Always
+    # remove the imported test meeting so it cannot pollute the seed/AMI checks.
+    if meeting_id:
+        call("DELETE", f"/meetings/{meeting_id}")
 
     print(f"\n{passed} passed, {failed} failed")
     return 0 if failed == 0 else 1

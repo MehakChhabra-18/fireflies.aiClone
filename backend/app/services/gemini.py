@@ -12,6 +12,7 @@ The keys are read server-side only and are never returned to callers.
 import json
 import logging
 import re
+import time
 from contextvars import ContextVar
 
 import requests
@@ -197,7 +198,13 @@ def _generate_gemini(system_instruction: str, prompt: str, temperature: float) -
 
 
 def _generate_groq(system_instruction: str, prompt: str, temperature: float) -> str:
-    """Send the same JSON request through Groq's OpenAI-compatible endpoint."""
+    """Send the same JSON request through Groq's OpenAI-compatible endpoint.
+
+    Some Groq models reject strict JSON mode for complex prompts with HTTP 400
+    (json_validate_failed). Retry once without `response_format`; the prompt
+    still asks for JSON and the caller validates it. Rate limits and 5xx get one
+    short retry as well.
+    """
 
     api_key = (settings.groq_api_key or "").strip()
     if not api_key:
@@ -209,56 +216,89 @@ def _generate_groq(system_instruction: str, prompt: str, temperature: float) -> 
 
     model = groq_model_name()
     base_url = (settings.groq_base_url or GROQ_DEFAULT_BASE_URL).rstrip("/")
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": system_instruction},
-            {"role": "user", "content": prompt},
-        ],
-        "temperature": temperature,
-        "response_format": {"type": "json_object"},
-    }
-    try:
-        response = requests.post(
-            f"{base_url}/chat/completions",
-            json=payload,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            timeout=max(5, settings.groq_timeout_seconds),
-        )
-        response.raise_for_status()
-        data = response.json()
-        text = data["choices"][0]["message"]["content"]
-    except requests.Timeout as exc:
-        raise AIGenerationError("Groq timed out. Please try again.", TIMEOUT_STATUS, fallback=True) from exc
-    except requests.HTTPError as exc:
-        status = exc.response.status_code if exc.response is not None else None
-        logger.warning("Groq request failed with HTTP %s: %s", status, str(exc)[:200])
-        if status == 429:
-            raise AIGenerationError(
-                "Groq rate limit exceeded. Wait a moment and try again.",
-                UPSTREAM_STATUS,
-                fallback=True,
-            ) from exc
-        raise AIGenerationError(
-            "Groq request failed. Check GROQ_API_KEY and GROQ_MODEL, then try again.",
-            UPSTREAM_STATUS,
-            fallback=True,
-        ) from exc
-    except Exception as exc:  # noqa: BLE001 - normalise every request failure
-        logger.warning("Groq request failed (%s): %s", type(exc).__name__, str(exc)[:200])
-        raise AIGenerationError(
-            "Groq request failed. Check GROQ_API_KEY and GROQ_MODEL, then try again.",
-            UPSTREAM_STATUS,
-            fallback=True,
-        ) from exc
+    url = f"{base_url}/chat/completions"
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    timeout = max(5, settings.groq_timeout_seconds)
+    last_detail = ""
 
-    if not isinstance(text, str) or not text.strip():
-        raise AIGenerationError("Groq returned an empty response. Please try again.", UPSTREAM_STATUS, fallback=True)
-    _remember_model(f"groq:{model}")
-    return text
+    for json_mode in (True, False):
+        for attempt in (1, 2):
+            payload: dict[str, object] = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": temperature,
+            }
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+
+            try:
+                response = requests.post(url, json=payload, headers=headers, timeout=timeout)
+            except requests.Timeout:
+                last_detail = "timeout"
+                logger.warning("Groq timed out (json_mode=%s, attempt=%d)", json_mode, attempt)
+                break
+            except Exception as exc:  # noqa: BLE001 - normalise every request failure
+                last_detail = f"{type(exc).__name__}: {str(exc)[:200]}"
+                logger.warning(
+                    "Groq request error (json_mode=%s, attempt=%d): %s",
+                    json_mode,
+                    attempt,
+                    last_detail,
+                )
+                break
+
+            status = response.status_code
+            body = (response.text or "")[:300]
+            if status == 400 and json_mode:
+                last_detail = f"HTTP 400: {body}"
+                logger.warning("Groq JSON mode rejected; retrying without response_format: %s", body)
+                break
+            if status == 429 or status >= 500:
+                last_detail = f"HTTP {status}: {body}"
+                logger.warning(
+                    "Groq transient failure (HTTP %s, json_mode=%s, attempt=%d)",
+                    status,
+                    json_mode,
+                    attempt,
+                )
+                if attempt == 1:
+                    time.sleep(2)
+                    continue
+                break
+            if status >= 400:
+                last_detail = f"HTTP {status}: {body}"
+                logger.warning("Groq non-retryable failure (HTTP %s): %s", status, body)
+                break
+
+            try:
+                data = response.json()
+                text = data["choices"][0]["message"]["content"]
+            except Exception as exc:  # noqa: BLE001 - malformed provider payload
+                last_detail = f"unreadable response: {type(exc).__name__}"
+                logger.warning("Groq response could not be parsed: %s", str(exc)[:200])
+                break
+
+            if isinstance(text, str) and text.strip():
+                _remember_model(f"groq:{model}")
+                return text
+            last_detail = "empty response"
+            break
+
+    logger.warning("Groq request failed after JSON/plain attempts (model=%s): %s", model, last_detail[:500])
+    if last_detail.startswith("HTTP 429"):
+        raise AIGenerationError(
+            "Groq rate limit exceeded. Wait a moment and try again.",
+            UPSTREAM_STATUS,
+            fallback=True,
+        )
+    raise AIGenerationError(
+        "Groq request failed. Check GROQ_API_KEY and GROQ_MODEL, then try again.",
+        UPSTREAM_STATUS,
+        fallback=True,
+    )
 
 
 def generate_json(system_instruction: str, prompt: str, temperature: float = 0.2) -> str:

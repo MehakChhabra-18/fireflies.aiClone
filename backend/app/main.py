@@ -1,4 +1,4 @@
-"""Meetly API entry point.
+"""FireFlies AI Clone API entry point.
 
 Run with:
 
@@ -107,7 +107,7 @@ async def handle_export_conflict(_: Request, exc: ExportConflictError) -> JSONRe
 
 @app.exception_handler(AIGenerationError)
 async def handle_ai_error(_: Request, exc: AIGenerationError) -> JSONResponse:
-    """Gemini problems map to a stable status code and message; data is untouched."""
+    """AI-provider problems map to a stable status code and message; data is untouched."""
 
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
@@ -115,3 +115,10 @@ async def handle_ai_error(_: Request, exc: AIGenerationError) -> JSONResponse:
 @app.get("/", include_in_schema=False)
 def read_root() -> dict[str, str]:
     return {"service": settings.app_name, "docs": "/docs"}
+
+
+@app.get("/health", include_in_schema=False)
+def health_probe() -> dict[str, str]:
+    """Root liveness alias used by simple container/monitor probes."""
+
+    return {"status": "ok", "service": settings.app_name, "version": settings.app_version}
