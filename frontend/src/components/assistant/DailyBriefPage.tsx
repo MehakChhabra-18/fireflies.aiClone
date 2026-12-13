@@ -114,7 +114,16 @@ export function DailyBriefPage() {
               Connect Slack and email for context beyond meetings
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Button
+              variant="primary"
+              className="mt-6"
+              onClick={openEditor}
+              icon={<Pencil className="h-3.5 w-3.5" aria-hidden />}
+            >
+              Write a brief
+            </Button>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => router.push("/integrations")}

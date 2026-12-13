@@ -1,5 +1,8 @@
 const STORAGE_KEY = "fireflies-daily-briefs";
 
+/** Fired after a brief is saved/deleted so the Home card can refresh immediately. */
+export const DAILY_BRIEF_EVENT = "fireflies:daily-brief-updated";
+
 interface BriefMap {
   [dateKey: string]: string;
 }
@@ -44,4 +47,9 @@ export function writeDailyBrief(dateKey: string, content: string): void {
   } catch {
     // The component still keeps the value for this session.
   }
+  window.dispatchEvent(
+    new CustomEvent(DAILY_BRIEF_EVENT, {
+      detail: { dateKey, content: next[dateKey] ?? "" },
+    }),
+  );
 }

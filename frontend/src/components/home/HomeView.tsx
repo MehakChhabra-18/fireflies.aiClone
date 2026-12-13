@@ -28,6 +28,11 @@ import { useChats } from "@/hooks/useChats";
 import { useRecentMeetings } from "@/hooks/useRecentMeetings";
 import { readChannels } from "@/lib/channels";
 import { cn } from "@/lib/cn";
+import {
+  DAILY_BRIEF_EVENT,
+  localDateKey,
+  readDailyBrief,
+} from "@/lib/dailyBriefs";
 
 interface ActionCardProps {
   icon: LucideIcon | typeof DailyBriefIcon;
@@ -116,9 +121,9 @@ export function HomeView() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [channelsCount, setChannelsCount] = useState(0);
   const [integrationCount, setIntegrationCount] = useState(0);
+  const [dailyBrief, setDailyBrief] = useState("");
 
   const recent = useRecentMeetings(4);
-  const latest = recent.meetings[0] ?? null;
   const chats = useChats();
 
   const focusComposer = () => {
@@ -129,18 +134,25 @@ export function HomeView() {
     const refresh = () => {
       setChannelsCount(readChannels().length);
       setIntegrationCount(readIntegrationCount());
+      setDailyBrief(readDailyBrief(localDateKey()));
     };
     refresh();
     const onStorage = (event: StorageEvent) => {
       if (
         event.key === "fireflies-notebook-channels" ||
-        event.key === "fireflies-integrations"
+        event.key === "fireflies-integrations" ||
+        event.key === "fireflies-daily-briefs"
       ) {
         refresh();
       }
     };
+    const onBrief = () => refresh();
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(DAILY_BRIEF_EVENT, onBrief);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(DAILY_BRIEF_EVENT, onBrief);
+    };
   }, []);
 
   const submit = () => {
@@ -338,7 +350,7 @@ export function HomeView() {
           <ActionCard
             icon={DailyBriefIcon}
             title="Daily Brief"
-            subtitle={latest ? "1 meeting" : "No brief yet"}
+            subtitle={dailyBrief.trim() ? "Today's brief ready" : "No brief yet"}
             tone="violet"
             onClick={() => router.push("/daily-brief")}
           />
