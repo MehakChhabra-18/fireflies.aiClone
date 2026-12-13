@@ -1,11 +1,10 @@
 import {
+  CalendarCheck,
   CalendarPlus,
   Download,
   Layers3,
   ListTodo,
-  NotebookTabs,
   Settings,
-  UserPlus,
 } from "lucide-react";
 
 import {
@@ -15,7 +14,6 @@ import {
   SlackIcon,
 } from "@/components/sidebar/BrandIcons";
 import {
-  RailBoltIcon,
   RailBriefcaseIcon,
   RailCalendarPlusIcon,
   RailHomeIcon,
@@ -26,7 +24,7 @@ import {
 } from "@/components/sidebar/RailIcons";
 import type { NavItem, NavIcon } from "@/types/nav";
 
-export const APP_NAME = "Meetly";
+export const APP_NAME = "FireFlies AI Clone";
 
 /**
  * Placeholder identity shown in the top bar until authentication ships.
@@ -37,33 +35,31 @@ export const CURRENT_USER = {
   email: "mehak@firefliesclone.app",
 };
 
-/** Product rail (the narrow icon column) — primary destinations. */
+/** Product rail (the narrow icon column) - primary destinations. */
 export const RAIL_NAV: NavItem[] = [
-  { label: "Home", href: "/", icon: RailHomeIcon, activeMatch: "/" },
+  { label: "Home", href: "/home", icon: RailHomeIcon, activeMatch: "/home" },
   {
     label: "Meetings",
     href: "/meetings",
     icon: RailVideoIcon,
     activeMatch: "/meetings",
   },
-  { label: "AskFred", href: "/askfred", icon: RailRobotIcon, activeMatch: "/askfred" },
+  { label: "Bots", href: "/bots", icon: RailRobotIcon, activeMatch: "/bots" },
   {
     label: "Scheduler",
     href: "/scheduler",
     icon: RailCalendarPlusIcon,
     activeMatch: "/scheduler",
   },
-  { label: "Search", href: "/search", icon: RailSparkleIcon, activeMatch: "/search" },
+  { label: "AI Skills", href: "/ai-skills", icon: RailSparkleIcon, activeMatch: "/ai-skills" },
   { label: "Analytics", href: "/analytics", icon: RailWaveIcon, activeMatch: "/analytics" },
-  { label: "Notebook", href: "/notebook/uploads", icon: RailBriefcaseIcon, activeMatch: "/notebook/uploads" },
-  { label: "AI note", href: "/notebook", icon: RailBoltIcon },
+  { label: "Voice Agents", href: "/voice-agents", icon: RailBriefcaseIcon, activeMatch: "/voice-agents" },
 ];
 
-/** Product rail — utility destinations pinned to the bottom. */
+/** Product rail - utility destinations pinned to the bottom. */
 export const RAIL_BOTTOM_NAV: NavItem[] = [
-  { label: "Import recording", href: "/meetings?import=1", icon: UserPlus as NavIcon },
-  { label: "Exports", href: "/analytics", icon: Download as NavIcon },
-  { label: "Integrations", href: "/integrations", icon: Layers3 as NavIcon, activeMatch: "/integrations" },
+  { label: "Downloads", href: "/downloads", icon: Download as NavIcon, activeMatch: "/downloads" },
+  { label: "Notebook", href: "/notebook", icon: Layers3 as NavIcon, activeMatch: "/notebook" },
   { label: "Settings", href: "/settings", icon: Settings as NavIcon, activeMatch: "/settings" },
 ];
 
@@ -73,7 +69,7 @@ export const WORKSPACE_NAV: NavItem[] = [
   {
     label: "Meeting Prep",
     href: "/meeting-prep",
-    icon: NotebookTabs as NavIcon,
+    icon: CalendarCheck as NavIcon,
     activeMatch: "/meeting-prep",
   },
   {
@@ -95,7 +91,7 @@ export const WORKSPACE_NAV: NavItem[] = [
     icon: SlackIcon,
     activeMatch: "/slack-assistant",
   },
-  { label: "Fred Bots", href: "/askfred", icon: FredBotsIcon, activeMatch: "/askfred" },
+  { label: "Fred Bots", href: "/bots", icon: FredBotsIcon, activeMatch: "/bots" },
 ];
 
 export const CONNECTORS_NAV: NavItem = {

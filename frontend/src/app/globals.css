@@ -12,6 +12,7 @@
   /* Surfaces */
   --color-base: #111113;
   --color-surface: #0f0f11;
+  --color-sidebar: #0e0e0e;
   --color-elevated: #17171b;
   --color-overlay: #1d1d22;
   --color-line: #26262c;
@@ -45,6 +46,7 @@
     color-scheme: light;
     --color-base: #f5f5f8;
     --color-surface: #ffffff;
+    --color-sidebar: #f5f5f8;
     --color-elevated: #f1f1f5;
     --color-overlay: #ffffff;
     --color-line: #e2e2e9;
@@ -59,12 +61,15 @@
     --color-accent-ink: #5b3fd6;
   }
 
-  html,
-  body {
+  /* `html` fills the viewport, but `body` must be allowed to grow past it so
+     long pages (the landing hero on short windows) stay in the document
+     scroll flow instead of being clipped to one viewport height. */
+  html {
     height: 100%;
   }
 
   body {
+    min-height: 100%;
     background-color: var(--color-base);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -159,30 +164,24 @@
 }
 
 /* Compact the icon rail on shorter windows so the bottom actions stay visible. */
-@media (max-height: 820px) {
+@media (max-height: 760px) {
   .app-rail {
-    padding-top: 10px;
+    padding-top: 20px;
   }
 
   .app-rail-top {
-    margin-top: 16px;
-    gap: 6px;
+    margin-top: 10px;
+    gap: 0;
   }
 
   .app-rail-bottom {
-    gap: 4px;
-    padding-bottom: 10px;
+    gap: 0;
+    padding-bottom: 12px;
   }
 
   .app-rail .rail-link {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-  }
-
-  .app-rail .rail-active-bg {
-    top: -3px;
-    bottom: -3px;
+    width: 40px;
+    height: 34px;
     border-radius: 8px;
   }
 
@@ -190,6 +189,15 @@
     margin-top: 1px;
     margin-bottom: 1px;
   }
+}
+
+/* Muted periwinkle used by the Chats heading in the reference. */
+.sidebar-chats-heading {
+  color: #8fa3c9;
+}
+
+[data-theme="light"] .sidebar-chats-heading {
+  color: #4f6288;
 }
 
 /* ---------------------------------------------------------------------------
@@ -313,4 +321,10 @@
     transparent
   );
   animation: app-shimmer 1.4s infinite;
+}
+
+/* Let the browser skip layout/paint for off-screen transcript rows. */
+.transcript-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
 }

@@ -18,7 +18,7 @@ export interface TopBarProps {
 }
 
 /** Static plan allowance shown in the top-right chrome. */
-const FREE_MEETINGS = 3;
+const FREE_MEETINGS = 2;
 
 /** Top bar: search, plan, upgrade, notifications and capture. */
 export function TopBar({ onOpenNav }: TopBarProps) {
@@ -27,7 +27,15 @@ export function TopBar({ onOpenNav }: TopBarProps) {
   const toast = useToast();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const pageTitle = pathname === "/notebook/uploads" ? "Uploads" : null;
+  const isHome = pathname === "/home";
+  const pageTitle =
+    {
+      "/meetings": "Meetings",
+      "/notebook/uploads": "Uploads",
+      "/ai-skills": "AI Skills",
+      "/voice-agents": "Voice Agents",
+      "/downloads": "Downloads",
+    }[pathname] ?? null;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -84,7 +92,7 @@ export function TopBar({ onOpenNav }: TopBarProps) {
           title={`${FREE_MEETINGS} free meetings remaining`}
           className="hidden h-10 items-center gap-2.5 rounded-lg px-1 text-left transition-colors hover:bg-elevated xl:flex"
         >
-          <span className="flex h-7 min-w-7 items-center justify-center rounded-[6px] bg-control px-1.5 text-[13.5px] font-medium text-ink">
+          <span className="flex h-7 min-w-7 items-center justify-center rounded-[6px] bg-[#10281c] px-1.5 text-[13.5px] font-medium text-[#76e3a7]">
             {FREE_MEETINGS}
           </span>
           <span className="text-[15px] font-medium text-ink-dim">Free meetings</span>
@@ -100,10 +108,17 @@ export function TopBar({ onOpenNav }: TopBarProps) {
           Upgrade
         </button>
 
+        <span className="hidden h-6 w-px bg-line xl:block" aria-hidden />
+
         <Dropdown
           align="end"
           width={264}
           items={[{ id: "empty", label: "No notifications yet", disabled: true }]}
+          footer={
+            <p className="px-2.5 py-2 text-[11.5px] leading-relaxed text-ink-faint">
+              Meeting recaps, task assignments and mentions will appear here.
+            </p>
+          }
           trigger={({ ref, onClick, "aria-expanded": expanded, "aria-controls": controls }) => (
             <button
               ref={ref}
@@ -172,50 +187,50 @@ export function TopBar({ onOpenNav }: TopBarProps) {
           )}
         />
 
-        <Dropdown
-          align="end"
-          width={236}
-          items={[
-            {
-              id: "profile",
-              label: "Profile",
-              icon: User,
-              onSelect: () =>
-                toast.info(
-                  "Single-user demo",
-                  "Authentication and profiles are outside this build's scope.",
-                ),
-            },
-            {
-              id: "settings",
-              label: "Settings",
-              icon: Settings,
-              onSelect: () => router.push("/settings"),
-            },
-          ]}
-          footer={
-            <div className="flex items-center gap-2.5 px-2.5 py-2">
-              <Avatar name={CURRENT_USER.name} size="sm" />
-              <div className="min-w-0">
-                <p className="truncate text-[12.5px] font-medium text-ink">{CURRENT_USER.name}</p>
-                <p className="truncate text-[11.5px] text-ink-faint">{CURRENT_USER.email}</p>
+        {!isHome ? (
+          <Dropdown
+            align="end"
+            width={236}
+            items={[
+              {
+                id: "profile",
+                label: "Profile",
+                icon: User,
+                onSelect: () => router.push("/settings#workspace"),
+              },
+              {
+                id: "settings",
+                label: "Settings",
+                icon: Settings,
+                onSelect: () => router.push("/settings"),
+              },
+            ]}
+            footer={
+              <div className="flex items-center gap-2.5 px-2.5 py-2">
+                <Avatar name={CURRENT_USER.name} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-[12.5px] font-medium text-ink">
+                    {CURRENT_USER.name}
+                  </p>
+                  <p className="truncate text-[11.5px] text-ink-faint">{CURRENT_USER.email}</p>
+                </div>
               </div>
-            </div>
-          }
-          trigger={({ ref, onClick, "aria-expanded": expanded, "aria-controls": controls }) => (
-            <button
-              ref={ref}
-              type="button"
-              onClick={onClick}
-              aria-expanded={expanded}
-              aria-controls={controls}
-              aria-label="Open profile menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-elevated"
-            >
-              <Avatar name={CURRENT_USER.name} size="sm" />
-            </button>
-          )}
-        />
+            }
+            trigger={({ ref, onClick, "aria-expanded": expanded, "aria-controls": controls }) => (
+              <button
+                ref={ref}
+                type="button"
+                onClick={onClick}
+                aria-expanded={expanded}
+                aria-controls={controls}
+                aria-label="Open profile menu"
+                className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-elevated"
+              >
+                <Avatar name={CURRENT_USER.name} size="sm" />
+              </button>
+            )}
+          />
+        ) : null}
       </div>
 
       <Modal
@@ -239,6 +254,7 @@ export function TopBar({ onOpenNav }: TopBarProps) {
           onValueChange={setSearchValue}
           onSubmit={submitSearch}
           autoFocus
+          showShortcut
           placeholder="Search meetings, transcripts, people…"
           aria-label="Search"
         />

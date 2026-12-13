@@ -83,7 +83,7 @@ export function RailSparkleIcon(props: RailIconProps) {
 export function RailWaveIcon(props: RailIconProps) {
   return (
     <RailSvg {...props}>
-      <path d="M4 10.5v3M7.5 7v10M11 9.3v5.4M14.5 6.5v11M18 9v6" />
+      <path d="M6.5 20v-6.5M12 20V4.5M17.5 20v-9.5" />
     </RailSvg>
   );
 }

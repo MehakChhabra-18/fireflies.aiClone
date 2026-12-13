@@ -111,7 +111,7 @@ export function SettingsView() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-line bg-surface p-5">
+      <section id="workspace" className="mt-4 scroll-mt-24 rounded-xl border border-line bg-surface p-5">
         <h2 className="text-[13px] font-semibold text-ink">Workspace</h2>
         <dl className="mt-3 grid gap-3 text-[12.5px] sm:grid-cols-2">
           <div>

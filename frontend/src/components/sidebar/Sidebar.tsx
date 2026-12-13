@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { AppRail } from "@/components/sidebar/AppRail";
 import { WorkspaceSidebar } from "@/components/sidebar/WorkspaceSidebar";
+import { BotsSidebar } from "@/components/bots/BotsSidebar";
 import { NotebookChannelsSidebar } from "@/components/notebook/NotebookChannelsSidebar";
 import { cn } from "@/lib/cn";
 
@@ -17,8 +18,19 @@ export interface SidebarProps {
 /** Product rail + workspace column on desktop; a drawer with both on mobile. */
 export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const hideWorkspace = pathname.startsWith("/scheduler");
+  const searchParams = useSearchParams();
+  const hideWorkspace = pathname.startsWith("/scheduler") || pathname.startsWith("/ai-skills") || pathname.startsWith("/voice-agents");
   const notebookUploads = pathname.startsWith("/notebook/uploads");
+  const meetingsChannels = pathname === "/meetings";
+  const botsPage = pathname.startsWith("/bots");
+  const channel = searchParams.get("channel");
+  const activeChannel = notebookUploads
+    ? "uploads"
+    : channel === "all"
+      ? "all"
+      : channel === "voice"
+        ? "voice"
+        : "my";
 
   useEffect(() => {
     if (!open) return;
@@ -33,8 +45,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     <>
       <div className="hidden h-full shrink-0 min-[900px]:flex" aria-label="Primary">
         <AppRail />
-        {notebookUploads ? (
-          <NotebookChannelsSidebar />
+        {botsPage ? (
+          <BotsSidebar />
+        ) : notebookUploads || meetingsChannels ? (
+          <NotebookChannelsSidebar activeChannel={activeChannel} />
         ) : hideWorkspace ? null : (
           <WorkspaceSidebar />
         )}
@@ -57,8 +71,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         aria-hidden={!open}
       >
         <AppRail onNavigate={onClose} />
-        {notebookUploads ? (
-          <NotebookChannelsSidebar compact onNavigate={onClose} />
+        {botsPage ? (
+          <BotsSidebar compact onNavigate={onClose} />
+        ) : notebookUploads || meetingsChannels ? (
+          <NotebookChannelsSidebar compact activeChannel={activeChannel} onNavigate={onClose} />
         ) : hideWorkspace ? null : (
           <WorkspaceSidebar compact onNavigate={onClose} />
         )}

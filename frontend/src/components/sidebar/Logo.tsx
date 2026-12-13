@@ -4,13 +4,22 @@ import { cn } from "@/lib/cn";
  * Product mark: a dark tile with a bright blue rim and a traced M.
  * It is an original geometric mark, not a copy of another company's asset.
  */
-export function Logo({ size = 32, className }: { size?: number; className?: string }) {
+export function Logo({
+  size = 32,
+  className,
+  ringOffsetClassName = "ring-offset-shell",
+}: {
+  size?: number;
+  className?: string;
+  ringOffsetClassName?: string;
+}) {
   return (
     <span
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden rounded-[8px]",
         "border-[1.5px] border-[#4f7dff] bg-[#0b1020]",
-        "ring-1 ring-[#a855f7]/75 ring-offset-1 ring-offset-shell",
+        "ring-1 ring-[#a855f7]/75 ring-offset-1",
+        ringOffsetClassName,
         "shadow-[0_0_0_1px_rgba(79,125,255,0.18)_inset,0_0_12px_rgba(59,91,252,0.38)]",
         className,
       )}

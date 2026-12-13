@@ -12,20 +12,24 @@ import type { StoredChat } from "@/types/chat";
 export interface ChatListItemProps {
   chat: StoredChat;
   onNavigate?: () => void;
+  active?: boolean;
 }
 
 /** One saved AskFred conversation with pin/delete actions on hover. */
-export function ChatListItem({ chat, onNavigate }: ChatListItemProps) {
+export function ChatListItem({ chat, onNavigate, active = false }: ChatListItemProps) {
   const toast = useToast();
 
   return (
     <li className="group/chat relative">
       <Link
-        href={`/askfred?chat=${encodeURIComponent(chat.id)}`}
+        href={`/chat?chat=${encodeURIComponent(chat.id)}`}
         onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-9 items-center gap-2 rounded-md pl-3 pr-9 text-[14px] text-ink-faint",
-          "transition-colors hover:bg-elevated hover:text-ink",
+          "flex h-7 items-center gap-2 rounded-md pl-[9px] pr-9 text-[15px]",
+          active
+            ? "bg-control/50 text-ink-dim"
+            : "text-ink-faint transition-colors hover:bg-elevated hover:text-ink",
         )}
         title={chat.title}
       >
