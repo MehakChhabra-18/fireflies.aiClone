@@ -14,6 +14,7 @@ export interface NoteFilters {
   search: string;
   filter: NoteFilter;
   tag: string;
+  meetingId: string;
   sort: NoteSort;
 }
 
@@ -21,6 +22,7 @@ export const EMPTY_NOTE_FILTERS: NoteFilters = {
   search: "",
   filter: "all",
   tag: "",
+  meetingId: "",
   sort: "updated",
 };
 
@@ -51,8 +53,12 @@ function messageFor(error: unknown): string {
 }
 
 /** Server-side notes query with debounced search, filters, tags and sorting. */
-export function useNotes(): UseNotesResult {
-  const [filters, setFilters] = useState<NoteFilters>(EMPTY_NOTE_FILTERS);
+export function useNotes(initialMeetingId = ""): UseNotesResult {
+  const [filters, setFilters] = useState<NoteFilters>({
+    ...EMPTY_NOTE_FILTERS,
+    filter: initialMeetingId ? "meeting" : EMPTY_NOTE_FILTERS.filter,
+    meetingId: initialMeetingId,
+  });
   const [notes, setNotes] = useState<Note[]>([]);
   const [status, setStatus] = useState<NotesStatus>("loading");
   const [error, setError] = useState<string | null>(null);
@@ -74,10 +80,11 @@ export function useNotes(): UseNotesResult {
       category,
       pinned: filters.filter === "pinned" ? true : undefined,
       tag: filters.tag || undefined,
+      meetingId: filters.meetingId || undefined,
       sort: filters.sort,
       limit: NOTES_PAGE_SIZE,
     };
-  }, [debouncedSearch, filters.filter, filters.tag, filters.sort]);
+  }, [debouncedSearch, filters.filter, filters.tag, filters.meetingId, filters.sort]);
 
   const filtersRef = useRef(filters);
   useEffect(() => {
@@ -175,6 +182,7 @@ export function useNotes(): UseNotesResult {
       search: "",
       filter: "all",
       tag: "",
+      meetingId: "",
       sort: EMPTY_NOTE_FILTERS.sort,
     });
   }, [patchFilters]);
@@ -184,6 +192,7 @@ export function useNotes(): UseNotesResult {
     if (filters.search.trim()) count += 1;
     if (filters.filter !== "all") count += 1;
     if (filters.tag) count += 1;
+    if (filters.meetingId) count += 1;
     return count;
   }, [filters]);
 

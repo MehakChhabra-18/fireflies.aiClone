@@ -75,8 +75,11 @@ function messageFor(error: unknown): string {
  * State is only ever updated from event handlers and promise callbacks,
  * never synchronously from an effect body.
  */
-export function useMeetings(): UseMeetingsResult {
-  const [filters, setFilters] = useState<MeetingFilters>(EMPTY_FILTERS);
+export function useMeetings(initialFilters: Partial<MeetingFilters> = {}): UseMeetingsResult {
+  const [filters, setFilters] = useState<MeetingFilters>({
+    ...EMPTY_FILTERS,
+    ...initialFilters,
+  });
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [status, setStatus] = useState<MeetingsStatus>("loading");
   const [error, setError] = useState<string | null>(null);

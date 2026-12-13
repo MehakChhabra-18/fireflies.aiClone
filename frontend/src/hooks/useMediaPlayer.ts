@@ -6,10 +6,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
-const TICK_MS = 250;
-
 export type AudioStatus = "none" | "loading" | "ready" | "error";
-
 export interface AudioElementProps {
   ref: RefObject<HTMLAudioElement | null>;
   src: string;
@@ -33,7 +30,7 @@ export interface UseMediaPlayerResult {
   duration: number;
   isPlaying: boolean;
   speed: PlaybackSpeed;
-  /** "none" when the meeting has no recording; the transcript clock is then simulated. */
+  /** "none" when the meeting has no recording; transport controls are disabled. */
   audioStatus: AudioStatus;
   error: string | null;
   isSeeking: boolean;
@@ -58,7 +55,7 @@ function audioErrorMessage(error: MediaError | null): string {
     case MediaError.MEDIA_ERR_DECODE:
       return "The recording could not be decoded. It may be corrupt.";
     case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-      return "This browser cannot play the recording (MP3 or WAV is supported).";
+      return "The recording could not be loaded. It may be missing, corrupt, or unsupported by this browser.";
     default:
       return "The recording could not be played.";
   }
@@ -67,9 +64,9 @@ function audioErrorMessage(error: MediaError | null): string {
 /**
  * Playback state for the meeting media player.
  *
- * With a recording URL the position comes from real `<audio>` events; without
- * one it falls back to a timer so the transcript and chapters remain navigable.
- * Time updates are throttled to 0.1s to avoid re-rendering on every frame.
+ * Position comes only from the real `<audio>` element and its playback events.
+ * When there is no recording the transport is disabled; transcript/chapter
+ * clicks can still move the manual playhead for navigation.
  */
 export function useMediaPlayer(
   fallbackDuration: number,
@@ -101,23 +98,6 @@ export function useMediaPlayer(
     setPosition(next);
   }, []);
 
-  // Timer fallback only when no recording is attached.
-  useEffect(() => {
-    if (audioUrl || !isPlaying) return;
-
-    const timer = window.setInterval(() => {
-      const next = Math.min(positionRef.current + (TICK_MS / 1000) * speed, duration);
-      if (Math.abs(next - positionRef.current) >= 0.05) {
-        positionRef.current = next;
-        lastReportedRef.current = next;
-        setPosition(next);
-      }
-      if (next >= duration) setIsPlaying(false);
-    }, TICK_MS);
-
-    return () => window.clearInterval(timer);
-  }, [audioUrl, isPlaying, speed, duration]);
-
   // Keep the element in sync with the controls.
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = speed;
@@ -147,17 +127,9 @@ export function useMediaPlayer(
   );
 
   const toggle = useCallback(() => {
-    if (!audioUrl || !audioRef.current) {
-      if (!isPlaying && positionRef.current >= duration) {
-        positionRef.current = 0;
-        lastReportedRef.current = 0;
-        setPosition(0);
-      }
-      setIsPlaying((playing) => !playing);
-      return;
-    }
-
     const audio = audioRef.current;
+    if (!audioUrl || !audio) return;
+
     if (audio.paused) {
       if (audio.ended || positionRef.current >= duration) {
         audio.currentTime = 0;
@@ -172,7 +144,7 @@ export function useMediaPlayer(
     } else {
       audio.pause();
     }
-  }, [audioUrl, duration, isPlaying, reportPosition]);
+  }, [audioUrl, duration, reportPosition]);
 
   const skip = useCallback(
     (deltaSeconds: number) => seek(positionRef.current + deltaSeconds),
@@ -221,7 +193,18 @@ export function useMediaPlayer(
     setStatus("error");
     setIsPlaying(false);
     setError(audioErrorMessage(audio?.error ?? null));
-  }, []);
+    if (audioUrl) {
+      // The media element reports a generic source error for a 404; confirm
+      // whether the recording is actually missing from the server.
+      void fetch(audioUrl, { headers: { Range: "bytes=0-0" } })
+        .then((response) => {
+          if (response.status === 404) {
+            setError("The recording is missing from the server. Attach it again to restore playback.");
+          }
+        })
+        .catch(() => undefined);
+    }
+  }, [audioUrl]);
 
   const audioProps: AudioElementProps | null = audioUrl
     ? {

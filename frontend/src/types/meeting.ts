@@ -95,6 +95,8 @@ export interface Summary {
   id: string;
   meetingId: string;
   content: string;
+  /** Newline-separated "- " bullets; null when the stored summary has none. */
+  keyPoints: string | null;
   /** Newline-separated "- " bullets. */
   decisions: string | null;
   /** Newline-separated "- " bullets. */
@@ -153,6 +155,8 @@ export interface MeetingIntelligence {
   actionItems: ActionItem[];
   topics: MeetingTopic[];
   stats: GenerationStats;
+  /** Set when Gemini was unavailable and a labelled local fallback was saved. */
+  notice?: string | null;
 }
 
 export interface ActionItem {

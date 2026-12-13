@@ -18,6 +18,38 @@ export function formatMeetingDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? "—" : dateTimeFormatter.format(date);
 }
 
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** Home date-group heading: Today, Yesterday, or a short calendar date. */
+export function formatDateGroup(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Recent meetings";
+  const diff = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return shortDateFormatter.format(date);
+}
+
+/** Home row metadata: "Yesterday, 10:37 PM". */
+export function formatHomeMeetingDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return `${formatDateGroup(iso)}, ${timeFormatter.format(date)}`;
+}
+
 export function formatDuration(minutes: number | null): string {
   if (!minutes || minutes <= 0) return "—";
   const hours = Math.floor(minutes / 60);

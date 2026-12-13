@@ -33,14 +33,21 @@ export type MeetingDetailState =
   | { status: "ready"; data: MeetingDetailData }
   | { status: "error"; message: string; notFound: boolean };
 
+export interface GenerationResult {
+  stats: GenerationStats;
+  notice: string | null;
+}
+
 export interface UseMeetingDetailResult {
   state: MeetingDetailState;
   /** True while Gemini generation is in flight. */
   generating: boolean;
   generateError: string | null;
+  /** Non-error notice from the last run, e.g. Gemini quota fallback. */
+  notice: string | null;
   retry: () => void;
   refresh: () => Promise<void>;
-  generate: () => Promise<GenerationStats | null>;
+  generate: () => Promise<GenerationResult | null>;
   createActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
   updateActionItem: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
   createAnnotation: (input: AnnotationCreateInput) => Promise<Annotation>;
@@ -96,6 +103,7 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
   const [reloadKey, setReloadKey] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const generatingRef = useRef(false);
 
   useEffect(() => {
@@ -133,11 +141,12 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     setState({ status: "ready", data });
   }, [meetingId]);
 
-  const generate = useCallback(async (): Promise<GenerationStats | null> => {
+  const generate = useCallback(async (): Promise<GenerationResult | null> => {
     if (generatingRef.current) return null;
     generatingRef.current = true;
     setGenerating(true);
     setGenerateError(null);
+    setNotice(null);
 
     try {
       const result = await meetingsApi.generateSummary(meetingId);
@@ -147,7 +156,9 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
         actionItems: result.actionItems,
         topics: result.topics,
       }));
-      return result.stats;
+      const generationNotice = result.notice ?? null;
+      setNotice(generationNotice);
+      return { stats: result.stats, notice: generationNotice };
     } catch (error: unknown) {
       setGenerateError(errorMessage(error, "AI generation failed. Please try again."));
       return null;
@@ -217,6 +228,7 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     state,
     generating,
     generateError,
+    notice,
     retry,
     refresh,
     generate,

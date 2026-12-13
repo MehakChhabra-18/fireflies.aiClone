@@ -27,7 +27,7 @@ export interface UseAskFredResult {
 }
 
 export interface UseAskFredOptions {
-  /** Opens a saved chat when the sidebar links to `/askfred?chat=...`. */
+  /** Opens a saved chat when the sidebar links to `/chat?chat=...`. */
   initialChatId?: string | null;
 }
 

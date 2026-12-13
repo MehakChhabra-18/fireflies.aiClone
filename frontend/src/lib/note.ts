@@ -39,6 +39,7 @@ export function notePreview(html: string, maxLength = 190): string {
 
 export function summaryToNoteHtml(summary: {
   content: string;
+  keyPoints?: string | null;
   decisions: string | null;
   nextSteps: string | null;
 }): string {
@@ -52,9 +53,11 @@ export function summaryToNoteHtml(summary: {
 
   const decisions = bullets(summary.decisions);
   const nextSteps = bullets(summary.nextSteps);
+  const keyPoints = bullets(summary.keyPoints ?? null);
   return [
     "<h2>AI summary</h2>",
     `<p>${escapeHtml(summary.content)}</p>`,
+    keyPoints ? `<h3>Key points</h3><ul>${keyPoints}</ul>` : "",
     decisions ? `<h3>Key decisions</h3><ul>${decisions}</ul>` : "",
     nextSteps ? `<h3>Next steps</h3><ul>${nextSteps}</ul>` : "",
   ]

@@ -2,6 +2,7 @@ export interface NotebookChannel {
   id: string;
   name: string;
   createdAt: string;
+  private?: boolean;
 }
 
 const STORAGE_KEY = "fireflies-notebook-channels";
@@ -26,7 +27,7 @@ export function readChannels(): NotebookChannel[] {
   }
 }
 
-export function addChannel(name: string): NotebookChannel | null {
+export function addChannel(name: string, isPrivate = false): NotebookChannel | null {
   const clean = name.trim().replace(/\s+/g, " ").slice(0, 40);
   if (!clean) return null;
   const channels = readChannels();
@@ -37,6 +38,7 @@ export function addChannel(name: string): NotebookChannel | null {
         : `channel-${Date.now()}`,
     name: clean,
     createdAt: new Date().toISOString(),
+    private: isPrivate,
   };
   const next = [...channels, channel].sort((a, b) => a.name.localeCompare(b.name));
   try {

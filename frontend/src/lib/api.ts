@@ -53,6 +53,7 @@ import type {
   TopicListResponse,
   TranscriptResponse,
 } from "@/types/meeting";
+import type { SiteAssistantAnswer, SiteAssistantRequest } from "@/types/siteAssistant";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -116,17 +117,27 @@ function withQuery(
 }
 
 /** Perform a JSON request against the FastAPI backend. */
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {  const { body, headers, ...rest } = options;
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { body, headers, ...rest } = options;
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers: {
-      Accept: "application/json",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      headers: {
+        Accept: "application/json",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (error: unknown) {
+    if (isAbortError(error)) throw error;
+    throw new ApiError(
+      "Could not reach the API. Check that the backend is running, then try again.",
+      0,
+    );
+  }
 
   if (!response.ok) {
     const detail = await readErrorDetail(response);
@@ -145,11 +156,19 @@ async function uploadFile<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
   form.append("file", file);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: "POST",
-    headers: { Accept: "application/json" },
-    body: form,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: form,
+    });
+  } catch {
+    throw new ApiError(
+      "Could not reach the API. Check that the backend is running, then try again.",
+      0,
+    );
+  }
 
   if (!response.ok) {
     const detail = await readErrorDetail(response);
@@ -315,6 +334,12 @@ export const askfredApi = {
     request<AskFredAnswer>("/api/askfred", { method: "POST", body: input, signal }),
 };
 
+export const siteAssistantApi = {
+  /** `POST /api/site-assistant` — public Q&A about the site and its features. */
+  ask: (input: SiteAssistantRequest, signal?: AbortSignal): Promise<SiteAssistantAnswer> =>
+    request<SiteAssistantAnswer>("/api/site-assistant", { method: "POST", body: input, signal }),
+};
+
 export const participantsApi = {
   /** `GET /api/participants` — powers the participant filter. */
   list: (signal?: AbortSignal): Promise<Participant[]> =>
@@ -330,6 +355,7 @@ export const notesApi = {
         category: params.category,
         pinned: params.pinned === undefined ? undefined : String(params.pinned),
         tag: params.tag,
+        meeting_id: params.meetingId,
         sort: params.sort,
         page: params.page,
         limit: params.limit,

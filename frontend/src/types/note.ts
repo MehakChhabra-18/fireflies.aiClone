@@ -46,6 +46,7 @@ export interface NoteListParams {
   category?: NoteCategory;
   pinned?: boolean;
   tag?: string;
+  meetingId?: string;
   sort?: NoteSort;
   page?: number;
   limit?: number;
