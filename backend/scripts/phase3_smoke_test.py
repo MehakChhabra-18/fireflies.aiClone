@@ -103,14 +103,18 @@ if gemini_key_configured():
             ),
         },
     )
-    generated_id = imported["meeting"]["id"] if status == 201 else meeting_id
-    status, body = call("POST", f"/meetings/{generated_id}/generate-summary")
-    check(
-        "with a key configured, generation either succeeds (200) or reports a Gemini error (502)",
-        status in (200, 502),
-        f"({status}) {body}",
-    )
-    call("DELETE", f"/meetings/{generated_id}")
+    generated_id = imported["meeting"]["id"] if status == 201 else None
+    if generated_id is None:
+        # Never fall back to a seeded meeting: that would rewrite demo data.
+        print("  SKIP  generation skipped: throwaway import failed")
+    else:
+        status, body = call("POST", f"/meetings/{generated_id}/generate-summary")
+        check(
+            "with a key configured, generation either succeeds (200) or reports a Gemini error (502)",
+            status in (200, 502),
+            f"({status}) {body}",
+        )
+        call("DELETE", f"/meetings/{generated_id}")
 else:
     status, body = call("POST", f"/meetings/{meeting_id}/generate-summary")
     check("missing GEMINI_API_KEY returns 503", status == 503, f"({status}) {body}")

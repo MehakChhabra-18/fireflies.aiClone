@@ -661,6 +661,14 @@ two AMI demos always use their real recordings.
     execute backend work and say so in the UI.
 18. **Invite delivery is not connected.** The rail Invite dialog validates an email and confirms
     locally; no email is sent.
+19. **Three sample recordings are synthetic TTS, not Google Meet captures.** Project Planning,
+    Client Discussion and Technical Team are generated locally with Microsoft SAPI (David/Zira),
+    labelled in the meeting description, and seeded with matching transcripts, summaries, action
+    items and topics. The audio assets live in `backend/assets/sample_meetings/`.
+20. **Google Drive import requires OAuth credentials.** The OAuth/Drive structure and UI are
+    implemented; without `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` the app shows the exact setup
+    and keeps working. See `DEPLOYMENT.md` for the Google Cloud and redirect-URI steps. Live OAuth
+    and Drive access cannot be tested without those credentials.
 
 ## Assumptions
 
