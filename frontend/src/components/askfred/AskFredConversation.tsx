@@ -25,6 +25,11 @@ export interface AskFredConversationProps {
   /** Empty-state copy; the New Chat page overrides the AskFred wording. */
   heading?: string;
   description?: string;
+  /** Message-row branding; New Chat uses "Assistant" and a chat icon. */
+  assistantName?: string;
+  assistantIcon?: "sparkles" | "message";
+  /** Suggested questions shown before the first message. */
+  suggestions?: readonly string[];
 }
 
 function ErrorNotice({ error }: { error: string }) {
@@ -81,6 +86,9 @@ export function AskFredConversation({
   disabled,
   heading = "Ask about your meetings",
   description,
+  assistantName = "AskFred",
+  assistantIcon = "sparkles",
+  suggestions = SUGGESTED_QUESTIONS,
 }: AskFredConversationProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -104,7 +112,7 @@ export function AskFredConversation({
         {error ? <div className="mt-5 w-full max-w-2xl text-left"><ErrorNotice error={error} /></div> : null}
 
         <div className="mt-6 grid w-full max-w-2xl gap-2 sm:grid-cols-2">
-          {SUGGESTED_QUESTIONS.map((question) => (
+          {suggestions.map((question) => (
             <button
               key={question}
               type="button"
@@ -124,7 +132,12 @@ export function AskFredConversation({
   return (
     <div className="space-y-6 py-2" aria-live="polite">
       {messages.map((message) => (
-        <AskFredMessageItem key={message.id} message={message} />
+        <AskFredMessageItem
+          key={message.id}
+          message={message}
+          assistantName={assistantName}
+          assistantIcon={assistantIcon}
+        />
       ))}
 
       {pending ? <PendingIndicator scopeLabel={scopeLabel} /> : null}

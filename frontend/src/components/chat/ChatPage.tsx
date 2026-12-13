@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquarePlus, Sparkles } from "lucide-react";
+import { MessageSquare, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,6 +8,13 @@ import { AskFredComposer } from "@/components/askfred/AskFredComposer";
 import { AskFredConversation } from "@/components/askfred/AskFredConversation";
 import { Button } from "@/components/common/Button";
 import { useAskFred } from "@/hooks/useAskFred";
+
+const CHAT_SUGGESTIONS = [
+  "Summarize my latest meeting",
+  "What action items are open?",
+  "What decisions were made this week?",
+  "Draft a follow-up email from my last call",
+] as const;
 
 /**
  * The New Chat workspace. It is deliberately a separate route from AskFred:
@@ -66,7 +73,7 @@ export function ChatPage({
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-accent-ink">
-            <Sparkles className="h-5 w-5" aria-hidden />
+            <MessageSquare className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0">
             <h1 className="text-lg font-semibold tracking-tight text-ink">New Chat</h1>
@@ -99,6 +106,9 @@ export function ChatPage({
         onSuggest={(question) => void send(question)}
         heading="Start a new chat"
         description="Ask about your meetings. Answers are grounded in your saved transcripts, summaries and action items."
+        assistantName="Assistant"
+        assistantIcon="message"
+        suggestions={CHAT_SUGGESTIONS}
       />
 
       <AskFredComposer
@@ -111,10 +121,10 @@ export function ChatPage({
       />
 
       <p className="text-[11.5px] leading-relaxed text-ink-faint">
-        This is your New Chat workspace. For a scoped answer with a meeting picker and source
-        citations, open{" "}
+        This is your New Chat workspace. Need a scoped answer with a meeting picker and source
+        citations? Open the separate{" "}
         <Link href="/askfred" className="text-accent-ink underline-offset-2 hover:underline">
-          AskFred
+          scoped assistant
         </Link>
         .
       </p>

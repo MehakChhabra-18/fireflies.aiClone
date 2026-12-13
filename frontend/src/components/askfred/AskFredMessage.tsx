@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Info, Sparkles } from "lucide-react";
+import { Clock, Info, MessageSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/common/Badge";
@@ -48,10 +48,17 @@ function ReferenceChip({ reference }: { reference: AskFredReference }) {
 
 export interface AskFredMessageProps {
   message: Message;
+  /** "AskFred" on the scoped page, "Assistant" on New Chat. */
+  assistantName?: string;
+  assistantIcon?: "sparkles" | "message";
 }
 
-/** One turn: the user's question, or an AskFred answer with its evidence and references. */
-export function AskFredMessageItem({ message }: AskFredMessageProps) {
+/** One turn: the user's question, or an assistant answer with its evidence and references. */
+export function AskFredMessageItem({
+  message,
+  assistantName = "AskFred",
+  assistantIcon = "sparkles",
+}: AskFredMessageProps) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -64,15 +71,16 @@ export function AskFredMessageItem({ message }: AskFredMessageProps) {
 
   const answer = message.answer;
   const copy = answer ? basisCopy[answer.basis] : null;
+  const AssistantIcon = assistantIcon === "message" ? MessageSquare : Sparkles;
 
   return (
     <article className="flex gap-3">
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-ink">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden />
+        <AssistantIcon className="h-3.5 w-3.5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] font-medium text-ink-dim">AskFred</span>
+          <span className="text-[12px] font-medium text-ink-dim">{assistantName}</span>
           {copy ? <Badge tone={copy.tone}>{copy.label}</Badge> : null}
           {answer?.model.startsWith("local-extractive") ? (
             <Badge tone="warning">Local fallback</Badge>
