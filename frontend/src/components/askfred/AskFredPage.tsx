@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
@@ -17,13 +17,15 @@ const ALL_MEETINGS = "";
 export function AskFredPage({
   initialQuestion = "",
   initialChatId = null,
+  initialMeetingId = null,
 }: {
   initialQuestion?: string;
   initialChatId?: string | null;
+  initialMeetingId?: string | null;
 }) {
   const conversation = useAskFred({ initialChatId });
   const meetings = useMeetingOptions();
-  const [scope, setScope] = useState<string>(ALL_MEETINGS);
+  const [scope, setScope] = useState<string>(initialMeetingId ?? ALL_MEETINGS);
   const [draft, setDraft] = useState(initialQuestion);
   const autoAsked = useRef(false);
   const askRef = useRef(conversation.ask);
@@ -32,20 +34,37 @@ export function AskFredPage({
     askRef.current = conversation.ask;
   }, [conversation.ask]);
 
-  // A question handed over from Home ("/askfred?q=…") is asked once on arrival.
+  const meetingOptions = useMemo(
+    () => (meetings.status === "ready" ? meetings.options : []),
+    [meetings],
+  );
+
+  // A question handed over from a scoped link is asked once on arrival.
+  // When Home also passes a meeting id, wait for the meeting options so the
+  // answer is grounded in that meeting; fall back to all meetings if it is gone.
   useEffect(() => {
     const question = initialQuestion.trim();
     if (!question || autoAsked.current) return;
+    if (initialMeetingId && meetings.status === "loading") return;
+    const targetId =
+      initialMeetingId && meetingOptions.some((option) => option.id === initialMeetingId)
+        ? initialMeetingId
+        : null;
     autoAsked.current = true;
-    void askRef.current(question, null).then((ok) => {
+    void askRef.current(question, targetId).then((ok) => {
       if (ok) setDraft("");
     });
-  }, [initialQuestion]);
+  }, [initialQuestion, initialMeetingId, meetings.status, meetingOptions]);
 
-  const selectedMeetingId = scope === ALL_MEETINGS ? null : scope;
-  const selectedOption =
-    meetings.status === "ready" ? meetings.options.find((option) => option.id === scope) : undefined;
-  const scopeLabel = selectedMeetingId === null ? "all your meetings" : (selectedOption?.title ?? "this meeting");
+  const selectedMeetingId =
+    scope === ALL_MEETINGS
+      ? null
+      : meetingOptions.some((option) => option.id === scope)
+        ? scope
+        : null;
+  const selectedOption = meetingOptions.find((option) => option.id === selectedMeetingId);
+  const scopeLabel =
+    selectedMeetingId === null ? "all your meetings" : (selectedOption?.title ?? "this meeting");
 
   const send = async (question: string) => {
     const ok = await conversation.ask(question, selectedMeetingId);
@@ -94,7 +113,7 @@ export function AskFredPage({
         <div className="min-w-0 sm:w-80">
           <select
             id="askfred-scope"
-            value={scope}
+            value={selectedMeetingId ?? ALL_MEETINGS}
             disabled={meetings.status !== "ready" || conversation.pending}
             onChange={(event) => setScope(event.target.value)}
             className={cn(

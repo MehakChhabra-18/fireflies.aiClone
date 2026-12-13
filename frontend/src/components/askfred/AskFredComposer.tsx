@@ -9,6 +9,8 @@ import { cn } from "@/lib/cn";
 export const MAX_QUESTION_CHARS = 1000;
 
 export interface AskFredComposerProps {
+  /** Input id; the dedicated chat page uses its own id. */
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
@@ -17,7 +19,15 @@ export interface AskFredComposerProps {
 }
 
 /** Question input: Enter sends, Shift+Enter adds a line, and sending is blocked while busy. */
-export function AskFredComposer({ value, onChange, onSubmit, disabled, placeholder }: AskFredComposerProps) {
+export function AskFredComposer({
+  id,
+  value,
+  onChange,
+  onSubmit,
+  disabled,
+  placeholder,
+}: AskFredComposerProps) {
+  const inputId = id ?? "askfred-question";
   const [focused, setFocused] = useState(false);
   const trimmed = value.trim();
   const canSend = trimmed.length > 0 && !disabled && value.length <= MAX_QUESTION_CHARS;
@@ -42,11 +52,11 @@ export function AskFredComposer({ value, onChange, onSubmit, disabled, placehold
         focused ? "border-accent/60" : "border-line",
       )}
     >
-      <label htmlFor="askfred-question" className="sr-only">
-        Ask AskFred a question
+      <label htmlFor={inputId} className="sr-only">
+        Ask a question about your meetings
       </label>
       <textarea
-        id="askfred-question"
+        id={inputId}
         value={value}
         rows={2}
         disabled={disabled}

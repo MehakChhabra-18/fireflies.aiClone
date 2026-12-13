@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, ArrowUpRight, Sparkles } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { AskFredMessage } from "@/hooks/useAskFred";
 import { AskFredMessageItem } from "@/components/askfred/AskFredMessage";
@@ -22,6 +22,9 @@ export interface AskFredConversationProps {
   scopeLabel: string;
   onSuggest: (question: string) => void;
   disabled: boolean;
+  /** Empty-state copy; the New Chat page overrides the AskFred wording. */
+  heading?: string;
+  description?: string;
 }
 
 function ErrorNotice({ error }: { error: string }) {
@@ -36,6 +39,38 @@ function ErrorNotice({ error }: { error: string }) {
   );
 }
 
+function PendingIndicator({ scopeLabel }: { scopeLabel: string }) {
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="flex items-center gap-3 text-[13px] text-ink-faint" role="status">
+      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent-soft text-accent-ink">
+        <Sparkles className="h-3.5 w-3.5 animate-pulse" aria-hidden />
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-1">
+          {slow ? "Still searching" : "Searching"} {scopeLabel}
+          <span className="inline-flex gap-0.5" aria-hidden>
+            <span className="h-1 w-1 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.3s]" />
+            <span className="h-1 w-1 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.15s]" />
+            <span className="h-1 w-1 animate-bounce rounded-full bg-ink-faint" />
+          </span>
+        </span>
+        {slow ? (
+          <span className="text-[11.5px] text-ink-faint">
+            The model is taking a little longer. You can keep waiting or try a narrower meeting.
+          </span>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
 /** Scrollable conversation: suggested questions when empty, then the answers as they arrive. */
 export function AskFredConversation({
   messages,
@@ -44,6 +79,8 @@ export function AskFredConversation({
   scopeLabel,
   onSuggest,
   disabled,
+  heading = "Ask about your meetings",
+  description,
 }: AskFredConversationProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -57,10 +94,10 @@ export function AskFredConversation({
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent-ink ring-1 ring-accent/30">
           <Sparkles className="h-5 w-5" aria-hidden />
         </span>
-        <h2 className="mt-4 text-[15px] font-semibold text-ink">Ask about your meetings</h2>
+        <h2 className="mt-4 text-[15px] font-semibold text-ink">{heading}</h2>
         <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-ink-faint">
-          AskFred answers from the transcripts, summaries and action items of {scopeLabel}. Every answer shows
-          where it came from.
+          {description ??
+            `AskFred answers from the transcripts, summaries and action items of ${scopeLabel}. Every answer shows where it came from.`}
         </p>
 
         {/* A failed first question leaves no messages, so the error has to render here too. */}
@@ -90,21 +127,7 @@ export function AskFredConversation({
         <AskFredMessageItem key={message.id} message={message} />
       ))}
 
-      {pending ? (
-        <div className="flex items-center gap-3 text-[13px] text-ink-faint" role="status">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent-soft text-accent-ink">
-            <Sparkles className="h-3.5 w-3.5 animate-pulse" aria-hidden />
-          </span>
-          <span className="flex items-center gap-1">
-            Searching {scopeLabel}
-            <span className="inline-flex gap-0.5" aria-hidden>
-              <span className="h-1 w-1 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.3s]" />
-              <span className="h-1 w-1 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.15s]" />
-              <span className="h-1 w-1 animate-bounce rounded-full bg-ink-faint" />
-            </span>
-          </span>
-        </div>
-      ) : null}
+      {pending ? <PendingIndicator scopeLabel={scopeLabel} /> : null}
 
       {error ? <ErrorNotice error={error} /> : null}
 
