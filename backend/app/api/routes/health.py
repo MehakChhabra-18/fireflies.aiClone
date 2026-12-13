@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from app.core.config import settings
 from app.schemas.health import HealthResponse
+from app.services.gemini import groq_model_name, model_name, vectormind_model_name
 
 router = APIRouter(tags=["health"])
 
@@ -21,3 +22,32 @@ def get_health() -> HealthResponse:
         environment=settings.environment,
         timestamp=datetime.now(timezone.utc),
     )
+
+
+@router.get("/ai/status")
+def get_ai_status() -> dict[str, object]:
+    """Report which AI providers are configured, never the secrets themselves."""
+
+    providers = [
+        {
+            "name": "gemini",
+            "configured": bool(settings.gemini_api_key.strip()),
+            "model": model_name(),
+        },
+        {
+            "name": "groq",
+            "configured": bool((settings.groq_api_key or "").strip()),
+            "model": groq_model_name(),
+        },
+        {
+            "name": "vectormind",
+            "configured": bool((settings.vectormind_api_key or "").strip()),
+            "model": vectormind_model_name(),
+        },
+    ]
+    return {
+        "primary": "gemini",
+        "fallbackOrder": ["gemini", "groq", "vectormind", "local-extractive"],
+        "providers": providers,
+        "localFallback": "local-extractive",
+    }

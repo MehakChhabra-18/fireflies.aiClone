@@ -28,6 +28,10 @@ GROQ_API_KEY=<secret>
 GROQ_MODEL=qwen/qwen3.8-27b
 GROQ_BASE_URL=https://api.groq.com/openai/v1
 GROQ_TIMEOUT_SECONDS=25
+VECTORMIND_API_KEY=<secret>
+VECTORMIND_MODEL=gpt-6-luna
+VECTORMIND_BASE_URL=https://api.vectormind-ai.tech/v1
+VECTORMIND_TIMEOUT_SECONDS=45
 GOOGLE_CLIENT_ID=<secret>
 GOOGLE_CLIENT_SECRET=<secret>
 GOOGLE_REDIRECT_URI=https://<backend-url>/api/google/oauth/callback
@@ -76,7 +80,7 @@ Notes:
 
 1. Push the repository to GitHub (already public).
 2. In Render: **New → Blueprint**, select the repository, and apply `render.yaml`.
-3. When prompted, enter `GEMINI_API_KEY` and `GROQ_API_KEY` as secret values.
+3. When prompted, enter `GEMINI_API_KEY`, `GROQ_API_KEY` and `VECTORMIND_API_KEY` as secret values.
 4. Wait for both services to become live.
 5. Set the backend's `ALLOWED_ORIGINS` to `["https://<frontend-url>"]`.
 6. Set the frontend's `NEXT_PUBLIC_API_URL` to `https://<backend-url>` and redeploy the frontend.

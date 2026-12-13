@@ -24,6 +24,14 @@ services:
         value: https://api.groq.com/openai/v1
       - key: GROQ_TIMEOUT_SECONDS
         value: "25"
+      - key: VECTORMIND_API_KEY
+        sync: false
+      - key: VECTORMIND_MODEL
+        value: gpt-6-luna
+      - key: VECTORMIND_BASE_URL
+        value: https://api.vectormind-ai.tech/v1
+      - key: VECTORMIND_TIMEOUT_SECONDS
+        value: "45"
     disk:
       name: fireflies-data
       mountPath: /var/data

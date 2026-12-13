@@ -1,10 +1,15 @@
 """The one LLM client used by every AI feature.
 
 Primary provider: Gemini (`GEMINI_API_KEY` / `GEMINI_MODEL`).
-Fallback provider: Groq (`GROQ_API_KEY` / `GROQ_MODEL` / `GROQ_BASE_URL`), an
-OpenAI-compatible chat-completions endpoint. When Gemini is unavailable, times
-out, or its free-tier quota is exhausted, the same JSON request is retried
-through Groq.
+Fallbacks, in order:
+1. Groq (`GROQ_API_KEY` / `GROQ_MODEL` / `GROQ_BASE_URL`), an OpenAI-compatible
+   chat-completions endpoint.
+2. VectorMind (`VECTORMIND_API_KEY` / `VECTORMIND_MODEL` / `VECTORMIND_BASE_URL`),
+   another OpenAI-compatible endpoint (invite-only early access).
+3. A deterministic local extractive answer built by the calling service.
+
+When Gemini is unavailable, times out, or its free-tier quota is exhausted, the
+same JSON request is retried through Groq and then VectorMind.
 
 The keys are read server-side only and are never returned to callers.
 """
@@ -31,6 +36,8 @@ DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
 GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
+VECTORMIND_DEFAULT_MODEL = "gpt-6-luna"
+VECTORMIND_DEFAULT_BASE_URL = "https://api.vectormind-ai.tech/v1"
 TIMEOUT_STATUS = 504
 UPSTREAM_STATUS = 502
 # The upstream model occasionally stalls for 25-30 s and then answers in a few
@@ -60,6 +67,10 @@ def model_name() -> str:
 
 def groq_model_name() -> str:
     return (settings.groq_model or "").strip() or GROQ_DEFAULT_MODEL
+
+
+def vectormind_model_name() -> str:
+    return (settings.vectormind_model or "").strip() or VECTORMIND_DEFAULT_MODEL
 
 
 def parse_json_object(raw: str) -> dict[str, object]:
@@ -347,33 +358,160 @@ def _generate_groq(system_instruction: str, prompt: str, temperature: float) -> 
     )
 
 
-def generate_json(system_instruction: str, prompt: str, temperature: float = 0.2) -> str:
-    """Ask Gemini first, then Groq. Returns the raw JSON text of the reply."""
+def _generate_vectormind(
+    system_instruction: str, prompt: str, temperature: float
+) -> str:
+    """Send the same JSON request through VectorMind's OpenAI-compatible API.
 
-    gemini_error: AIGenerationError | None = None
+    VectorMind is an invite-only early-access fallback. It queues requests and
+    can return 429/502, so retry once with a short backoff before giving up.
+    The prompt asks for JSON; the caller validates it, so `response_format` is
+    deliberately not sent (it is not part of the documented request schema).
+    """
+
+    api_key = (settings.vectormind_api_key or "").strip()
+    if not api_key:
+        raise AIGenerationError(
+            "VectorMind API key is not configured. Set VECTORMIND_API_KEY "
+            "(or VM_API_KEY) in backend/.env to enable this fallback.",
+            503,
+            fallback=True,
+        )
+
+    model = vectormind_model_name()
+    base_url = (settings.vectormind_base_url or VECTORMIND_DEFAULT_BASE_URL).rstrip("/")
+    url = f"{base_url}/chat/completions"
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    timeout = max(5, settings.vectormind_timeout_seconds)
+    payload: dict[str, object] = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_instruction},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": temperature,
+    }
+    last_detail = ""
+
+    for attempt in (1, 2):
+        try:
+            response = requests.post(
+                url,
+                json=payload,
+                headers=headers,
+                timeout=(10, timeout),
+            )
+        except requests.Timeout:
+            last_detail = "timeout"
+            logger.warning("VectorMind timed out (attempt=%d)", attempt)
+            break
+        except Exception as exc:  # noqa: BLE001 - normalise every request failure
+            last_detail = f"{type(exc).__name__}: {str(exc)[:200]}"
+            logger.warning(
+                "VectorMind request error (attempt=%d): %s", attempt, last_detail
+            )
+            break
+
+        status = response.status_code
+        body = (response.text or "")[:300]
+        if status == 429 or status >= 500:
+            last_detail = f"HTTP {status}: {body}"
+            logger.warning(
+                "VectorMind transient failure (HTTP %s, attempt=%d)", status, attempt
+            )
+            if attempt == 1:
+                time.sleep(2)
+                continue
+            break
+        if status >= 400:
+            last_detail = f"HTTP {status}: {body}"
+            logger.warning("VectorMind non-retryable failure (HTTP %s): %s", status, body)
+            break
+
+        try:
+            data = response.json()
+            text = data["choices"][0]["message"]["content"]
+        except Exception as exc:  # noqa: BLE001 - malformed provider payload
+            last_detail = f"unreadable response: {type(exc).__name__}"
+            logger.warning("VectorMind response could not be parsed: %s", str(exc)[:200])
+            break
+
+        if isinstance(text, str) and text.strip():
+            _remember_model(f"vectormind:{model}")
+            return text
+        last_detail = "empty response"
+        break
+
+    logger.warning(
+        "VectorMind request failed (model=%s): %s", model, last_detail[:500]
+    )
+    if last_detail.startswith("HTTP 401") or last_detail.startswith("HTTP 403"):
+        raise AIGenerationError(
+            "VectorMind rejected the API key. Check VECTORMIND_API_KEY.",
+            UPSTREAM_STATUS,
+            fallback=True,
+        )
+    if last_detail.startswith("HTTP 429"):
+        raise AIGenerationError(
+            "VectorMind rate limit exceeded. Wait a moment and try again.",
+            UPSTREAM_STATUS,
+            fallback=True,
+        )
+    if last_detail.startswith("HTTP 400"):
+        raise AIGenerationError(
+            "VectorMind rejected the request. The prompt may be too long "
+            "(about 15,000 characters).",
+            UPSTREAM_STATUS,
+            fallback=True,
+        )
+    raise AIGenerationError(
+        "VectorMind request failed. Check VECTORMIND_API_KEY and VECTORMIND_MODEL, "
+        "then try again.",
+        UPSTREAM_STATUS,
+        fallback=True,
+    )
+
+
+def generate_json(system_instruction: str, prompt: str, temperature: float = 0.2) -> str:
+    """Ask Gemini, then Groq, then VectorMind. Returns the raw JSON text."""
+
+    errors: list[tuple[str, str]] = []
+
     try:
         text = _generate_gemini(system_instruction, prompt, temperature)
         if _json_ok(text):
             return text
-        gemini_error = AIGenerationError(
-            "Gemini returned malformed JSON.", UPSTREAM_STATUS, fallback=True
-        )
+        errors.append(("Gemini", "returned malformed JSON"))
         logger.warning("Gemini returned malformed JSON; trying Groq")
     except AIGenerationError as exc:
-        gemini_error = exc
         if not exc.fallback:
             raise
+        errors.append(("Gemini", str(exc)))
         logger.warning("Gemini unavailable; trying Groq (%s)", exc)
 
     try:
         text = _generate_groq(system_instruction, prompt, temperature)
         if _json_ok(text):
             return text
-        raise AIGenerationError("Groq returned malformed JSON.", UPSTREAM_STATUS, fallback=True)
+        errors.append(("Groq", "returned malformed JSON"))
+        logger.warning("Groq returned malformed JSON; trying VectorMind")
     except AIGenerationError as exc:
-        logger.warning("Groq unavailable too (%s)", exc)
-        raise AIGenerationError(
-            f"Both AI providers are unavailable. Gemini: {gemini_error}. Groq: {exc}",
-            UPSTREAM_STATUS,
-            fallback=True,
-        ) from exc
+        errors.append(("Groq", str(exc)))
+        logger.warning("Groq unavailable; trying VectorMind (%s)", exc)
+
+    try:
+        text = _generate_vectormind(system_instruction, prompt, temperature)
+        if _json_ok(text):
+            return text
+        errors.append(("VectorMind", "returned malformed JSON"))
+        logger.warning("VectorMind returned malformed JSON")
+    except AIGenerationError as exc:
+        errors.append(("VectorMind", str(exc)))
+        logger.warning("VectorMind unavailable (%s)", exc)
+
+    detail = " ".join(f"{name}: {message}" for name, message in errors)
+    raise AIGenerationError(
+        f"All AI providers are unavailable. {detail}",
+        UPSTREAM_STATUS,
+        fallback=True,
+    )

@@ -261,7 +261,12 @@ npm start
 | `MAX_AUDIO_UPLOAD_MB` | `backend/.env` | `50` | Per-file upload limit (enforced while streaming) |
 | `GEMINI_API_KEY` | `backend/.env` | empty | Server-side only; never sent to the browser |
 | `GEMINI_MODEL` | `backend/.env` | `gemini-3.5-flash-lite` | Any Gemini text model available to the key; a retired/quota-exhausted model automatically retries on the lite fallback |
-| `GEMINI_TIMEOUT_SECONDS` | `backend/.env` | `90` | Per-request Gemini timeout |
+| `GEMINI_TIMEOUT_SECONDS` | `backend/.env` | `25` | Per-request Gemini timeout |
+| `GROQ_API_KEY` | `backend/.env` | empty | First OpenAI-compatible fallback; leave empty to disable |
+| `GROQ_MODEL` | `backend/.env` | `qwen/qwen3.8-27b` | Groq chat model |
+| `VECTORMIND_API_KEY` | `backend/.env` | empty | Second fallback (invite-only); `VM_API_KEY` is accepted as an alias |
+| `VECTORMIND_MODEL` | `backend/.env` | `gpt-6-luna` | VectorMind model id (`gpt-5.4-mini` is faster) |
+| `VECTORMIND_TIMEOUT_SECONDS` | `backend/.env` | `45` | Per-request VectorMind timeout |
 
 `backend/.env` is git-ignored and `backend/.gitignore` also ignores `storage/`, `*.db` and
 `__pycache__`. `.env.example` contains placeholders only.
@@ -273,6 +278,27 @@ npm start
 3. Leave `GEMINI_MODEL` empty to use `gemini-3.5-flash-lite`, or set another model your key can use.
 4. Restart the backend. Without a key the app still works: seeded summaries display, imports work,
    and summary/AskFred requests use the clearly labelled local extractive fallback.
+
+### VectorMind fallback setup
+
+VectorMind is an invite-only, OpenAI-compatible API used when Gemini and Groq are unavailable:
+
+1. Ask <support@vectormind-ai.tech> for an early-access key. Keys look like `sk-vm-…`.
+2. Add it to `backend/.env` (the `VM_API_KEY` alias also works):
+   ```env
+   VECTORMIND_API_KEY=sk-vm-...
+   VECTORMIND_MODEL=gpt-6-luna
+   VECTORMIND_BASE_URL=https://api.vectormind-ai.tech/v1
+   VECTORMIND_TIMEOUT_SECONDS=45
+   ```
+3. Restart the backend. Summaries, AskFred and the site assistant now try
+   **Gemini → Groq → VectorMind → local extractive** in that order.
+4. On Render/Vercel, add the same variables in the backend service's Environment tab. Never put the
+   key in `NEXT_PUBLIC_*` variables or frontend code.
+
+If VectorMind is busy or rate-limited it retries once, then the request continues to the labelled
+local fallback so the user still gets a usable summary instead of an error. Generated summaries record
+the provider that answered (for example `vectormind:gpt-6-luna`).
 
 Gemini's free tier is limited to **20 generate-content requests per day** per model/project. When
 that quota is exhausted the API returns `429 RESOURCE_EXHAUSTED`; this app retries the same request
@@ -310,7 +336,8 @@ summary/AskFred answer instead of pretending it is AI.
 
 1. Load the meeting transcript with exact `t=` seconds per turn.
 2. Ask Gemini for one JSON object containing overview, key points, decisions, next steps, action
-   items and topics.
+   items and topics. If Gemini is unavailable, the same request is retried through Groq and then
+   VectorMind.
 3. Validate the shape with Pydantic; one malformed item is dropped without discarding the rest.
 4. **Ground every narrative claim in a quote.** Key points, decisions, next steps and action items
    must include a verbatim transcript excerpt. The server normalizes punctuation/spacing and drops
@@ -327,12 +354,12 @@ Failure behavior is explicit and safe:
 
 - Malformed JSON, validation failure or a database error returns an error and leaves all existing
   data unchanged.
-- If Gemini is unavailable (missing key, quota, timeout) **and the meeting already has a summary**,
-  the request returns an error such as “Gemini rate limit or quota exceeded… Your existing summary
-  was left unchanged.” Nothing is replaced.
-- If Gemini is unavailable **and the meeting has no summary**, the service saves a deterministic
-  local extractive summary labelled `local-extractive`, with a `notice` explaining that it quotes
-  transcript wording and is not AI-written.
+- If every AI provider is unavailable (missing keys, quota, timeout) **and the meeting already has a
+  summary**, the request returns an error explaining the provider failures and leaves the existing
+  summary unchanged. Nothing is replaced.
+- If every AI provider is unavailable **and the meeting has no summary**, the service saves a
+  deterministic local extractive summary labelled `local-extractive`, with a `notice` explaining
+  that it quotes transcript wording and is not AI-written. The user always gets a usable result.
 
 The UI shows a “Generating AI summary” status with skeleton rows for a first summary, a
 “Regenerating…” state that keeps the current summary visible, an error banner, an amber notice for a

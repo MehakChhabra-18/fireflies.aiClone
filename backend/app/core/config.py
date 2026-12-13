@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -65,6 +65,20 @@ class Settings(BaseSettings):
     groq_model: str = "qwen/qwen3.8-27b"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_timeout_seconds: int = 25
+
+    # VectorMind fallback (OpenAI-compatible chat completions, invite-only).
+    # Accept VM_API_KEY too because that is the name used in their guide.
+    vectormind_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "VECTORMIND_API_KEY",
+            "VECTOR_MIND_API_KEY",
+            "VM_API_KEY",
+        ),
+    )
+    vectormind_model: str = "gpt-6-luna"
+    vectormind_base_url: str = "https://api.vectormind-ai.tech/v1"
+    vectormind_timeout_seconds: int = 45
 
     # Google Drive / Meet recordings (optional). Leave the client id and secret
     # empty to disable the integration; the API then returns setup guidance.
