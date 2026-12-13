@@ -52,6 +52,10 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
+    # The demo is deployed with the frontend on Vercel and the API on Render.
+    # Keep those production origins working even when ALLOWED_ORIGINS is not
+    # configured exactly, while still rejecting arbitrary websites.
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*(vercel\.app|onrender\.com)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

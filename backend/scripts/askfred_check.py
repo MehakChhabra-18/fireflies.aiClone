@@ -255,6 +255,12 @@ gemini.genai = _FakeGenai  # type: ignore[assignment]
 real_generate = gemini.generate_json
 askfred_service.generate_json = real_generate  # type: ignore[assignment]
 
+# These cases assert the local fallback when Gemini fails. Disable Groq for
+# this block so the test never depends on a live provider; the Gemini -> Groq
+# path is covered offline by scripts/ai_provider_check.py.
+saved_groq_key = settings.groq_api_key
+settings.groq_api_key = ""
+
 _FakeClient.error = TimeoutError("socket timed out")
 expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "Gemini timeout -> local fallback")
 
@@ -276,6 +282,7 @@ saved_key = settings.gemini_api_key
 settings.gemini_api_key = ""
 expect_local_fallback(lambda: ask("Q?", meeting_id=first_id), "missing key -> local fallback")
 settings.gemini_api_key = saved_key
+settings.groq_api_key = saved_groq_key
 
 print()
 print(f"{passed} passed, {failed} failed")

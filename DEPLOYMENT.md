@@ -22,7 +22,7 @@ The public repository is <https://github.com/MehakChhabra-18/fireflies.aiClone>.
 ```env
 DATABASE_URL=sqlite:////var/data/meetly.db
 AUDIO_STORAGE_DIR=/var/data/audio
-ALLOWED_ORIGINS=["https://<frontend-url>"]
+ALLOWED_ORIGINS=["https://firefliescloneapp.vercel.app","http://localhost:3000"]
 GEMINI_API_KEY=<secret>
 GROQ_API_KEY=<secret>
 GROQ_MODEL=qwen/qwen3.8-27b
@@ -38,6 +38,10 @@ NEXT_PUBLIC_API_URL=https://<backend-url>
 
 `NEXT_PUBLIC_API_URL` is baked into the Next.js build. Change it **before** `npm run build`, then
 redeploy.
+
+The backend also accepts `https://*.vercel.app` and `https://*.onrender.com` origins through
+`allow_origin_regex`, so Vercel preview URLs work. Set `ALLOWED_ORIGINS` to the exact production
+origin for stricter CORS.
 
 ## Option A — Render blueprint (backend + frontend)
 

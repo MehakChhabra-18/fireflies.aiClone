@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "https://firefliescloneapp.vercel.app",
     ]
 
     # Database (the filename is kept from earlier phases so existing data survives;
