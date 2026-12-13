@@ -23,6 +23,10 @@ export const metadata: Metadata = {
   },
   description:
     "FireFlies AI Clone turns conversations into searchable meeting notes, action items and summaries, with grounded AI answers and real audio playback.",
+  icons: {
+    icon: [{ url: "/icon.png", type: "image/png", sizes: "64x64" }],
+    apple: [{ url: "/apple-icon.png", sizes: "64x64" }],
+  },
 };
 
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("fireflies-theme")||"system";var d=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t==="system"?d:t;}catch(e){}})();`;
