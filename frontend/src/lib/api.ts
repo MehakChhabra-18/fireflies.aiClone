@@ -250,6 +250,10 @@ export const meetingsApi = {
   updateActionItem: (itemId: string, input: ActionItemUpdateInput): Promise<ActionItem> =>
     request<ActionItem>(`/api/action-items/${itemId}`, { method: "PATCH", body: input }),
 
+  /** `DELETE /api/action-items/{id}` — remove an action item from its meeting. */
+  deleteActionItem: (itemId: string): Promise<void> =>
+    request<void>(`/api/action-items/${itemId}`, { method: "DELETE" }),
+
   /** `GET /api/meetings/{id}/topics` — chapters first, then plain topics. */
   topics: (meetingId: string, signal?: AbortSignal): Promise<TopicListResponse> =>
     request<TopicListResponse>(`/api/meetings/${meetingId}/topics`, { signal }),

@@ -31,6 +31,8 @@ export interface ActionItemModalProps {
   participants: Participant[];
   onClose: () => void;
   onSave: (values: ActionItemFormValues) => Promise<void>;
+  /** Present only while editing; deletes the item after an inline confirmation. */
+  onDelete?: () => Promise<void>;
 }
 
 const fieldClass =
@@ -61,11 +63,19 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
  * Add or edit one action item. Mounted only while open, so every opening
  * starts from a fresh form.
  */
-export function ActionItemModal({ item, participants, onClose, onSave }: ActionItemModalProps) {
+export function ActionItemModal({
+  item,
+  participants,
+  onClose,
+  onSave,
+  onDelete,
+}: ActionItemModalProps) {
   const [values, setValues] = useState<ActionItemFormValues>(() => valuesFrom(item));
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const ids = {
     title: useId(),
     description: useId(),
@@ -82,8 +92,23 @@ export function ActionItemModal({ item, participants, onClose, onSave }: ActionI
   };
 
   const handleClose = () => {
-    if (saving) return;
+    if (saving || deleting) return;
     onClose();
+  };
+
+  const handleDelete = () => {
+    if (!onDelete || deleting) return;
+    setDeleting(true);
+    setFormError(null);
+    onDelete()
+      .then(() => onClose())
+      .catch((error: unknown) => {
+        setFormError(
+          error instanceof Error ? error.message : "Could not delete the action item.",
+        );
+        setConfirmingDelete(false);
+      })
+      .finally(() => setDeleting(false));
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -112,14 +137,41 @@ export function ActionItemModal({ item, participants, onClose, onSave }: ActionI
           : "Add a task for this meeting. Assign it to a participant if one owns it."
       }
       footer={
-        <>
-          <Button variant="secondary" onClick={handleClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={saving}>
-            {item ? "Save changes" : "Add action item"}
-          </Button>
-        </>
+        confirmingDelete && item && onDelete ? (
+          <>
+            <span className="mr-auto text-[12px] text-ink-dim">Delete this item?</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmingDelete(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" size="sm" loading={deleting} onClick={handleDelete}>
+              Delete
+            </Button>
+          </>
+        ) : (
+          <>
+            {item && onDelete ? (
+              <Button
+                variant="ghost"
+                className="mr-auto text-danger hover:bg-danger/10"
+                onClick={() => setConfirmingDelete(true)}
+                disabled={saving}
+              >
+                Delete
+              </Button>
+            ) : null}
+            <Button variant="secondary" onClick={handleClose} disabled={saving || deleting}>
+              Cancel
+            </Button>
+            <Button type="submit" form={FORM_ID} variant="primary" loading={saving}>
+              {item ? "Save changes" : "Add action item"}
+            </Button>
+          </>
+        )
       }
     >
       <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-4">

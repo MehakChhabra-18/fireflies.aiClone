@@ -50,6 +50,7 @@ export interface UseMeetingDetailResult {
   generate: () => Promise<GenerationResult | null>;
   createActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
   updateActionItem: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
+  deleteActionItem: (itemId: string) => Promise<void>;
   createAnnotation: (input: AnnotationCreateInput) => Promise<Annotation>;
   updateAnnotation: (annotationId: string, input: AnnotationUpdateInput) => Promise<Annotation>;
   deleteAnnotation: (annotationId: string) => Promise<void>;
@@ -189,6 +190,17 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     [patchReady],
   );
 
+  const deleteActionItem = useCallback(
+    async (itemId: string): Promise<void> => {
+      await meetingsApi.deleteActionItem(itemId);
+      patchReady((data) => ({
+        ...data,
+        actionItems: data.actionItems.filter((item) => item.id !== itemId),
+      }));
+    },
+    [patchReady],
+  );
+
   const createAnnotation = useCallback(
     async (input: AnnotationCreateInput): Promise<Annotation> => {
       const created = await annotationsApi.create(meetingId, input);
@@ -234,6 +246,7 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     generate,
     createActionItem,
     updateActionItem,
+    deleteActionItem,
     createAnnotation,
     updateAnnotation,
     deleteAnnotation,

@@ -264,6 +264,14 @@ def update_action_item(
     return meeting_service.update_action_item(db, item_id, payload)
 
 
+@router.delete("/action-items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_action_item(item_id: str, db: DBDep) -> Response:
+    """Remove an action item from its meeting."""
+
+    meeting_service.delete_action_item(db, item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/meetings/{meeting_id}/topics", response_model=TopicListResponse)
 def list_topics(meeting_id: str, db: DBDep) -> TopicListResponse:
     """Topics for a meeting, chapters (with timing) first in chronological order."""

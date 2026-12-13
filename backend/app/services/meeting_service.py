@@ -513,3 +513,11 @@ def update_action_item(db: Session, item_id: str, payload: ActionItemUpdate) -> 
     db.commit()
     db.refresh(item)
     return ActionItemOut.model_validate(item)
+
+
+def delete_action_item(db: Session, item_id: str) -> None:
+    item = db.get(ActionItem, item_id)
+    if item is None:
+        raise NotFoundError("Action item not found")
+    db.delete(item)
+    db.commit()

@@ -19,6 +19,7 @@ export interface ActionItemsSectionProps {
   participants: Participant[];
   onCreate: (input: ActionItemCreateInput) => Promise<ActionItem>;
   onUpdate: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
+  onDelete: (itemId: string) => Promise<void>;
 }
 
 function messageOf(error: unknown, fallback: string): string {
@@ -41,6 +42,7 @@ export function ActionItemsSection({
   participants,
   onCreate,
   onUpdate,
+  onDelete,
 }: ActionItemsSectionProps) {
   const toast = useToast();
   const [modal, setModal] = useState<ActionItem | "new" | null>(null);
@@ -80,6 +82,12 @@ export function ActionItemsSection({
       const updated = await onUpdate(modal.id, toPayload(values));
       toast.success("Action item updated", updated.title);
     }
+  };
+
+  const remove = async () => {
+    if (!modal || modal === "new") return;
+    await onDelete(modal.id);
+    toast.success("Action item deleted", modal.title);
   };
 
   return (
@@ -131,6 +139,7 @@ export function ActionItemsSection({
           participants={participants}
           onClose={() => setModal(null)}
           onSave={save}
+          onDelete={modal === "new" ? undefined : remove}
         />
       ) : null}
     </section>

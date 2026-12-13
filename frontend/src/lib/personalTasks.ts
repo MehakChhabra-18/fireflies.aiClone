@@ -98,6 +98,25 @@ export function togglePersonalTask(taskId: string): void {
   );
 }
 
+export function updatePersonalTask(
+  taskId: string,
+  patch: { title?: string; completed?: boolean; dueDate?: string | null },
+): void {
+  writeTasks(
+    getPersonalTasksSnapshot().map((task) => {
+      if (task.id !== taskId) return task;
+      const next = { ...task };
+      if (patch.title !== undefined) {
+        const clean = patch.title.trim();
+        if (clean) next.title = clean.slice(0, 240);
+      }
+      if (patch.completed !== undefined) next.completed = patch.completed;
+      if (patch.dueDate !== undefined) next.dueDate = patch.dueDate;
+      return next;
+    }),
+  );
+}
+
 export function deletePersonalTask(taskId: string): void {
   writeTasks(getPersonalTasksSnapshot().filter((task) => task.id !== taskId));
 }

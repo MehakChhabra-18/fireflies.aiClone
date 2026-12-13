@@ -188,6 +188,17 @@ check("unknown action item returns 404", status == 404, f"({status})")
 status, listed = call("GET", f"/meetings/{empty_id}/action-items")
 check("created item appears in the meeting's list", status == 200 and listed["total"] == 1)
 
+status, _ = call("DELETE", f"/action-items/{item_id}")
+check("delete action item returns 204", status == 204, f"({status})")
+status, after_delete = call("GET", f"/meetings/{empty_id}/action-items")
+check(
+    "deleted item is gone from the meeting",
+    status == 200 and after_delete["total"] == 0,
+    str(after_delete),
+)
+status, _ = call("DELETE", "/action-items/missing-item")
+check("deleting an unknown action item returns 404", status == 404, f"({status})")
+
 print("== cleanup ==")
 status, _ = call("DELETE", f"/meetings/{empty_id}")
 check("temporary meeting deleted", status == 204, f"({status})")

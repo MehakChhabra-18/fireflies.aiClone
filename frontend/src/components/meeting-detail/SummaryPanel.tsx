@@ -29,6 +29,7 @@ export interface SummaryPanelProps {
   onSeek: (seconds: number) => void;
   onCreateActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
   onUpdateActionItem: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
+  onDeleteActionItem: (itemId: string) => Promise<void>;
   onSaveToNotebook?: () => void;
 }
 
@@ -109,6 +110,7 @@ export function SummaryPanel({
   onSeek,
   onCreateActionItem,
   onUpdateActionItem,
+  onDeleteActionItem,
   onSaveToNotebook,
 }: SummaryPanelProps) {
   const keyPoints = toBullets(summary?.keyPoints ?? null);
@@ -198,6 +200,7 @@ export function SummaryPanel({
         participants={participants}
         onCreate={onCreateActionItem}
         onUpdate={onUpdateActionItem}
+        onDelete={onDeleteActionItem}
       />
 
       <ChaptersSection topics={topics} position={position} onSeek={onSeek} />

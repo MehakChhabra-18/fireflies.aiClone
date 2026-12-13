@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { isAbortError, meetingsApi } from "@/lib/api";
-import type { ActionItem, ActionItemStatus } from "@/types/meeting";
+import type {
+  ActionItem,
+  ActionItemStatus,
+  ActionItemUpdateInput,
+} from "@/types/meeting";
 
 export interface MeetingTask extends ActionItem {
   meetingTitle: string;
@@ -57,7 +61,24 @@ export function useAllActionItems() {
     );
   }, []);
 
-  return { tasks, status, error, setTaskStatus };
+  const updateTask = useCallback(
+    async (task: MeetingTask, input: ActionItemUpdateInput) => {
+      const updated = await meetingsApi.updateActionItem(task.id, input);
+      setTasks((current) =>
+        current.map((item) =>
+          item.id === task.id ? { ...updated, meetingTitle: item.meetingTitle } : item,
+        ),
+      );
+    },
+    [],
+  );
+
+  const deleteTask = useCallback(async (task: MeetingTask) => {
+    await meetingsApi.deleteActionItem(task.id);
+    setTasks((current) => current.filter((item) => item.id !== task.id));
+  }, []);
+
+  return { tasks, status, error, setTaskStatus, updateTask, deleteTask };
 }
 
 export default useAllActionItems;

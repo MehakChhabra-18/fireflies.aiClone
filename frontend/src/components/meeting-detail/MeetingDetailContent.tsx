@@ -215,6 +215,7 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
             onSeek={player.seek}
             onCreateActionItem={detail.createActionItem}
             onUpdateActionItem={detail.updateActionItem}
+            onDeleteActionItem={detail.deleteActionItem}
             onSaveToNotebook={
               summary
                 ? () =>

@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ListTodo,
+  Pencil,
   Plus,
   Trash2,
   X,
@@ -14,7 +15,9 @@ import { useMemo, useState, type FormEvent } from "react";
 
 import { AssistantPill } from "@/components/assistant/AssistantPill";
 import { QuickAskBar } from "@/components/assistant/QuickAskBar";
+import { Button } from "@/components/common/Button";
 import { Dropdown } from "@/components/common/Dropdown";
+import { Modal } from "@/components/common/Modal";
 import { useToast } from "@/components/common/Toast";
 import {
   GmailIcon,
@@ -30,8 +33,10 @@ import {
   addPersonalTask,
   deletePersonalTask,
   togglePersonalTask,
+  updatePersonalTask,
 } from "@/lib/personalTasks";
 import { cn } from "@/lib/cn";
+import type { ActionItemStatus } from "@/types/meeting";
 
 type Tab = "mine" | "all";
 type GroupBy = "created" | "due";
@@ -47,6 +52,17 @@ interface TaskRow {
   meetingTitle: string | null;
   meetingTask?: MeetingTask;
 }
+
+interface EditTaskState {
+  row: TaskRow;
+  title: string;
+  dueDate: string;
+  status: ActionItemStatus;
+  completed: boolean;
+}
+
+const editFieldClass =
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-faint hover:border-line-strong focus:border-accent/60";
 
 function labelForDate(dateKey: string): string {
   const today = localDateKey();
@@ -66,12 +82,24 @@ function isMine(row: TaskRow): boolean {
 
 export function TaskManagerPage() {
   const toast = useToast();
-  const { tasks: meetingTasks, status, error, setTaskStatus } = useAllActionItems();
+  const {
+    tasks: meetingTasks,
+    status,
+    error,
+    setTaskStatus,
+    updateTask,
+    deleteTask,
+  } = useAllActionItems();
   const personalTasks = usePersonalTasks();
   const [tab, setTab] = useState<Tab>("mine");
   const [groupBy, setGroupBy] = useState<GroupBy>("created");
   const [adding, setAdding] = useState(false);
   const [newTask, setNewTask] = useState("");
+  const [editing, setEditing] = useState<EditTaskState | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deleting, setDeleting] = useState<TaskRow | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
 
   const rows = useMemo<TaskRow[]>(() => {
     const personal: TaskRow[] = personalTasks.map((task) => ({
@@ -146,6 +174,71 @@ export function TaskManagerPage() {
         "Could not update task",
         caught instanceof Error ? caught.message : "Please try again.",
       );
+    }
+  };
+
+  const openEdit = (row: TaskRow) => {
+    setEditError(null);
+    setEditing({
+      row,
+      title: row.title,
+      dueDate: row.dueDate ?? "",
+      status: row.meetingTask?.status ?? (row.completed ? "done" : "open"),
+      completed: row.completed,
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editing || savingEdit) return;
+    const title = editing.title.trim();
+    if (!title) {
+      setEditError("Task title is required.");
+      return;
+    }
+
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      if (editing.row.kind === "personal") {
+        updatePersonalTask(editing.row.id, {
+          title,
+          dueDate: editing.dueDate || null,
+          completed: editing.completed,
+        });
+      } else if (editing.row.meetingTask) {
+        await updateTask(editing.row.meetingTask, {
+          title,
+          dueDate: editing.dueDate || null,
+          status: editing.status,
+        });
+      }
+      toast.success("Task updated", title);
+      setEditing(null);
+    } catch (caught: unknown) {
+      setEditError(caught instanceof Error ? caught.message : "Could not update the task.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleting || deletingBusy) return;
+    setDeletingBusy(true);
+    try {
+      if (deleting.kind === "personal") {
+        deletePersonalTask(deleting.id);
+      } else if (deleting.meetingTask) {
+        await deleteTask(deleting.meetingTask);
+      }
+      toast.success("Task deleted", deleting.title);
+      setDeleting(null);
+    } catch (caught: unknown) {
+      toast.error(
+        "Could not delete task",
+        caught instanceof Error ? caught.message : "Please try again.",
+      );
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
@@ -283,16 +376,26 @@ export function TaskManagerPage() {
                         {row.dueDate ? <span>· Due {formatDueDate(row.dueDate)}</span> : null}
                       </p>
                     </div>
-                    {row.kind === "personal" ? (
+                    <div className="flex shrink-0 items-center gap-0.5">
                       <button
                         type="button"
-                        onClick={() => deletePersonalTask(row.id)}
+                        onClick={() => openEdit(row)}
+                        aria-label={`Edit ${row.title}`}
+                        title="Edit task"
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-control hover:text-ink"
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(row)}
                         aria-label={`Delete ${row.title}`}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-faint opacity-0 transition-colors hover:bg-danger/10 hover:text-danger group-hover:opacity-100"
+                        title="Delete task"
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-danger/10 hover:text-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       </button>
-                    ) : null}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -401,6 +504,159 @@ export function TaskManagerPage() {
           suggestions={["Plan my day", "Add my to-dos for today"]}
         />
       </div>
+
+      {editing ? (
+        <Modal
+          open
+          onClose={() => {
+            if (!savingEdit) setEditing(null);
+          }}
+          title="Edit task"
+          description="Update the title, due date or status. Changes save immediately."
+          size="md"
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setEditing(null)}
+                disabled={savingEdit}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => void saveEdit()}
+                loading={savingEdit}
+              >
+                Save changes
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor="task-edit-title"
+                className="block text-[12px] font-medium text-ink-dim"
+              >
+                Title
+              </label>
+              <input
+                id="task-edit-title"
+                value={editing.title}
+                maxLength={255}
+                onChange={(event) => {
+                  setEditing({ ...editing, title: event.target.value });
+                  setEditError(null);
+                }}
+                className={`${editFieldClass} mt-1.5`}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="task-edit-due"
+                className="flex items-baseline justify-between gap-2 text-[12px] font-medium text-ink-dim"
+              >
+                Due date
+                <span className="text-[11.5px] font-normal text-ink-faint">Optional</span>
+              </label>
+              <input
+                id="task-edit-due"
+                type="date"
+                value={editing.dueDate}
+                onChange={(event) => setEditing({ ...editing, dueDate: event.target.value })}
+                className={`${editFieldClass} mt-1.5`}
+              />
+            </div>
+
+            {editing.row.kind === "personal" ? (
+              <label className="flex items-center gap-2 text-[13px] text-ink-dim">
+                <input
+                  type="checkbox"
+                  checked={editing.completed}
+                  onChange={(event) =>
+                    setEditing({ ...editing, completed: event.target.checked })
+                  }
+                  className="h-4 w-4 rounded border-line bg-surface accent-accent"
+                />
+                Completed
+              </label>
+            ) : (
+              <div>
+                <label
+                  htmlFor="task-edit-status"
+                  className="block text-[12px] font-medium text-ink-dim"
+                >
+                  Status
+                </label>
+                <select
+                  id="task-edit-status"
+                  value={editing.status}
+                  onChange={(event) =>
+                    setEditing({
+                      ...editing,
+                      status: event.target.value as ActionItemStatus,
+                    })
+                  }
+                  className={`${editFieldClass} mt-1.5`}
+                >
+                  <option value="open">Open</option>
+                  <option value="in_progress">In progress</option>
+                  <option value="done">Done</option>
+                </select>
+              </div>
+            )}
+
+            {editError ? (
+              <p
+                role="alert"
+                className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] text-danger"
+              >
+                {editError}
+              </p>
+            ) : null}
+          </div>
+        </Modal>
+      ) : null}
+
+      {deleting ? (
+        <Modal
+          open
+          onClose={() => {
+            if (!deletingBusy) setDeleting(null);
+          }}
+          title="Delete task"
+          description="This action cannot be undone."
+          size="sm"
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setDeleting(null)}
+                disabled={deletingBusy}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => void confirmDelete()}
+                loading={deletingBusy}
+              >
+                Delete task
+              </Button>
+            </>
+          }
+        >
+          <p className="text-[13px] leading-relaxed text-ink-dim">
+            “{deleting.title}” will be removed{" "}
+            {deleting.kind === "meeting"
+              ? "from this meeting"
+              : "from your personal tasks"}
+            .
+          </p>
+        </Modal>
+      ) : null}
     </div>
   );
 }
