@@ -234,6 +234,60 @@ unless it is explicitly marked as such.
 21. **Final UI/AI pass** — Meetly branding aligned, top-bar profile/settings menu, date-grouped
     meetings list, real drag/drop + Browse Files upload zone, corrected Meetings navigation, and a
     clearly labelled local extractive fallback for summary/AskFred when Gemini is unavailable.
+22. **Channel-style Meetings** — `/meetings` now uses the shared channels sidebar, My/All/Voice Agent
+    Meetings tabs, date groups, filter/search controls and the Ask Fred side panel; Voice Agent
+    Meetings has a dedicated empty state.
+23. **Bots workspace** — `/bots` with Bots sidebar, local bot list, Fred workspace, role chips and a
+    two-step Create Bot wizard (colour/background/outfit/name, live preview). The composer sends
+    questions to the AskFred backend and renders grounded answers; created bots persist in
+    localStorage.
+24. **AI Skills and Voice Agents** — `/ai-skills` with banner, Discover/Active/Feed tabs, skill list,
+    detail panel, enable toggles and Slack strip; `/voice-agents` cloned to the reference layout with
+    the gradient hero, call preview, cloning banner, setup heading and full two-column agent-card
+    grid. Local-only demo actions are labelled.
+25. **Create Channel privacy** — the channel modal now has a Make Private toggle and private channels
+    render a lock in the sidebar.
+26. **Rail parity** — bar-chart Analytics icon, Notebook status dot, Invite dialog and a real
+    Downloads page with PDF packet exports.
+27. **Bot illustration** — the Create Bot preview now uses a polished layered SVG robot with glossy
+    head, face screen, antennae, chest badge and feet.
+28. **Application shell parity** — measured the rail against the 1918×912 reference and matched the
+    60px rail, 44px hit targets, 5px gaps, 49px icon rhythm, divider placement and 50px bottom
+    padding. Workspace, channel and Bots columns now scroll independently; all stored chats render.
+    Verified active states across every route, the notifications/Capture/profile menus, the search
+    modal, Capture → upload import, and the 390px mobile drawer open/close behavior.
+29. **Home dashboard** — real recent meetings from the backend (title, date, duration, participants,
+    status) with loading skeletons, empty and error/retry states, and detail-page links. Added a
+    real plus menu (upload/paste/create/schedule), Auto all/latest AskFred scope, mic-to-import,
+    Get Started checklist with computed progress, and a Help modal. Verified populated, empty,
+    loading and error states with mocked API responses.
+30. **Meetings library** — always-visible debounced title search, participant/topic/date filters,
+    newest/oldest sort, URL-synced filter state, six-row pagination with “Showing X of Y”, participant
+    names and status in date-grouped rows, row-to-detail links, create/edit/delete with toasts, and
+    verified loading, empty, no-match and API-error states.
+31. **Meeting detail / Notepad** — compact Ask Fred/Export/More header, meeting-scoped Ask Fred,
+    related notes through a new `meeting_id` Notebook filter, Both/Summary/Transcript switcher, real
+    player with disabled no-recording state, summary/action items/chapters, transcript search and
+    annotations, and verified missing summary/transcript/audio states on a temporary meeting and the
+    AMI audio demo.
+32. **Recording/player experience** — server-side MIME/extension/magic-byte/size validation, `.part`
+    cleanup for interrupted uploads, real HTML audio playback with no timer simulation, disabled
+    transport when no recording exists, specific missing/corrupt errors, transcript seek sync, and
+    verified 19.2 MB upload, full/range/concurrent streaming, play/pause, seek, speed and volume.
+33. **Interactive transcript** — speaker filtering, search match navigation/highlighting, active
+    segment styling synchronized to real audio, auto-scroll to the active turn and current match,
+    memoized rows, content-visibility and 120-row incremental rendering. Verified a 500-segment
+    imported transcript, initial 120-row render, search expansion, speaker filtering and AMI timestamp
+    synchronization.
+34. **AI summary and intelligence** — overview, key points, decisions, next steps, action items and
+    chapters; evidence quotes verified against the transcript so invented claims are dropped;
+    assignees resolved only against real participants; chapter starts snapped to real turns;
+    Pydantic-validated structured output; transactional persistence with duplicate-safe regeneration;
+    existing summaries preserved on quota, timeout, malformed-output and network failures; labelled
+    local extractive fallback only when no summary exists; loading skeleton, error banner and quota
+    notice. Verified live Gemini generation on a 32-turn meeting, a 300-turn offline transcript,
+    malformed responses, fabricated claims/timestamps, unknown assignees, quota fallback and
+    preservation across failed regeneration.
 
 ---
 
@@ -341,6 +395,21 @@ unless it is explicitly marked as such.
 - `src/lib/dailyBriefs.ts`
 - `src/lib/personalTasks.ts`
 - `src/types/chat.ts`
+- `src/components/meetings/MeetingsChannelList.tsx`
+- `src/components/assistant/AskFredSidePanel.tsx`
+- `src/components/bots/BotsPage.tsx`
+- `src/components/bots/BotsSidebar.tsx`
+- `src/components/bots/BotAvatar.tsx`
+- `src/components/bots/CreateBotWizard.tsx`
+- `src/components/skills/AiSkillsPage.tsx`
+- `src/components/voice/VoiceAgentsPage.tsx`
+- `src/components/downloads/DownloadsPage.tsx`
+- `src/hooks/useBots.ts`
+- `src/lib/bots.ts`
+- `src/app/bots/page.tsx`
+- `src/app/ai-skills/page.tsx`
+- `src/app/voice-agents/page.tsx`
+- `src/app/downloads/page.tsx`
 
 ### Modified — frontend
 

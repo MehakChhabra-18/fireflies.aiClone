@@ -6,35 +6,63 @@ assignment. Two independent applications talk over HTTP:
 - **`frontend/`** — Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS and Lucide icons
 - **`backend/`** — FastAPI, SQLAlchemy, SQLite and Pydantic, with Google Gemini for AI features
 
-> The product name in the interface is **Meetly**. It is an original implementation and
+> The product name in the interface is **FireFlies AI Clone**. It is an original implementation and
 > is not affiliated with Fireflies.ai. The SQLite file is still called `backend/meetly.db` and a few
 > internal test scripts use `MEETLY_API`; those names are kept only so data and tooling from the
 > earlier phases keep working and are never shown in the UI.
 
 ## Highlights
 
-- **Meetings library** with database-level search, participant/date/topic filters, sorting,
-  pagination and full create/edit/delete.
+- **Public landing page** at `/` with the Fireflies-style hero, company logo strip, product sections,
+  feature carousel, stats, integrations and G2-style awards. Every Get Started action goes straight to
+  `/home`; there is no signup or login step.
+- **Meetings library** with database-level debounced title search, participant/topic/date filters,
+  newest/oldest sorting, URL-preserved filter state, six-row pagination with counts, participant
+  names and status in date-grouped rows, and full create/edit/delete with toasts and error states.
 - **Product-style shell** — narrow icon rail, workspace sidebar with Daily Brief/Meeting Prep/
   Scheduler/Task Manager/Gmail/Slack/Fred shortcuts, a searchable top bar, plan and capture controls,
   and a screenshot-matched Home composer with quick-action cards.
+- **Home dashboard** at `/home` - AskFred composer with a real plus menu (upload/paste/create/schedule), Auto
+  all/latest meeting scope, mic-to-import, four quick cards, backend recent meetings with skeleton,
+  empty and error/retry states, real counts, a Get Started checklist with computed progress and a
+  Help modal with shortcuts and working links.
+- **Channel-style Meetings and Uploads** — My Meetings / All Meetings / Voice Agent Meetings /
+  Uploads, date-grouped meeting cards, filter/search controls, a shared channels sidebar, a Create
+  Channel modal with private channels, a real dotted drop zone and a My Uploads list backed by
+  uploaded audio.
+- **Bots workspace** — Bots sidebar, local bot list and empty state, Fred-style workspace composer
+  backed by the same AskFred meeting answers, and a two-step Create Bot wizard with colour,
+  background, outfit and name. Created bots persist in browser localStorage.
+- **AI Skills and Voice Agents** — Discover/Active/Feed skills with enable toggles, a detail panel
+  and a Slack connect strip; Discover/My Voice Agents with a hero, voice-cloning banner, agent cards
+  and empty states. These surfaces are clearly labelled local UI demos.
+- **Downloads and Invite** — a Downloads page with real meeting-packet exports, and an Invite
+  teammates dialog from the rail (email delivery is a labelled local demo).
 - **Assistant workspaces** — Daily Brief editor, Meeting Prep upcoming view, Scheduler booking-link
   claim, Task Manager with real meeting action items, Email Assistant draft, Slack Assistant preview
   and local Integrations connections.
-- **Meeting detail** with speaker-labelled transcripts, search and highlight, chapter seeking,
-  action items and an AI summary panel.
+- **Meeting detail / Notepad** with title, metadata and participants, a real audio player with a
+  disabled no-recording state, Both/Summary/Transcript section switcher, speaker-labelled transcript
+  with speaker filtering, search match navigation, active playback sync and incremental rendering for
+  large transcripts, summary with key points, decisions, next steps, action items and topics/chapters,
+  meeting-scoped Ask Fred, related Notebook notes, exports, edit/delete, and honest empty states for
+  missing summaries, recordings or transcripts.
 - **Transcript annotations** — highlight a turn, add or edit a comment, filter to annotated turns,
   jump to the timestamp, and remove a highlight. Stored in SQLite and scoped to the default user.
-- **Real audio** — MP3/WAV upload, filesystem storage, range-request streaming and a genuine
-  `<audio>` player with play/pause, seek, speed, volume, loading, error and ended states. Transcript
-  highlighting follows real playback; clicking a turn seeks the recording.
+- **Real audio** — MP3/WAV upload with server-side MIME, extension, magic-byte and size validation;
+  files are stored on the filesystem, streamed with HTTP range requests and played by a genuine
+  `<audio>` element with play/pause, seek, speed, volume, loading, error and ended states. No timer
+  simulation is used for playback. Transcript highlighting follows real playback; clicking a turn
+  seeks the recording. Missing and corrupt recordings show specific errors. Verified with a 19.2 MB
+  WAV and eight concurrent range requests.
 - **Two real AMI Meeting Corpus demo excerpts** with matching automatic transcripts, persisted
   through the same upload/storage/playback pipeline (CC BY 4.0).
 - **Transcript import** from TXT, WebVTT and JSON, or pasted text, with preview and transactional
   persistence.
-- **Gemini summaries** validated with Pydantic, persisted with their action items and chapters, with
-  duplicate-safe regeneration that preserves user edits and a labelled local extractive fallback when
-  Gemini is unavailable.
+- **Gemini summaries** validated with Pydantic and evidence-quoted, with overview, key points,
+  decisions, next steps, action items and chapters; duplicate-safe regeneration that preserves an
+  existing summary when Gemini fails, and a labelled local extractive fallback only when the meeting
+  has no summary yet.
 - **AskFred** grounded question answering over one meeting or the whole library, with validated
   timestamped references that deep-link into the player and a labelled local extractive fallback when
   Gemini is unavailable. Completed chats appear in the sidebar, where they can be reopened, pinned or
@@ -47,8 +75,9 @@ assignment. Two independent applications talk over HTTP:
   links.
 - **Global search** across titles, people, transcripts, summaries and topics, plus topic filtering.
 - **Dark/light/system theme** saved in the browser.
-- **Phase 6 PDF and annotation suites** (32 + 35 checks), a **67-check Phase 7 AMI demo suite** and a
-  **48-check Phase 8 Notebook suite** alongside the earlier regression suites.
+- **Phase 6 PDF and annotation suites** (32 + 35 checks), a **67-check Phase 7 AMI demo suite**, a
+  **48-check Phase 8 Notebook suite** and a **79-check AI summary pipeline suite** alongside the
+  earlier regression suites.
 
 ## Technology stack
 
@@ -105,19 +134,23 @@ SQLAlchemy models → SQLite (backend/meetly.db)
 ```text
 firefliesClone/
 ├── frontend/
-│   ├── src/app/                     # routes: /, /meetings, /meetings/[id], /askfred,
-│   │                                # /search, /settings, /tasks, /daily-brief, /meeting-prep,
+│   ├── src/app/                     # routes: / (public landing), /home (app dashboard), /meetings,
+│   │                                # /meetings/[id], /bots, /ai-skills, /voice-agents, /downloads,
+│   │                                # /askfred, /search, /settings, /tasks, /daily-brief, /meeting-prep,
 │   │                                # /scheduler, /email-assistant, /slack-assistant, /notebook,
-                                # /notebook/uploads, /analytics, /integrations
+│   │                                # /notebook/uploads, /analytics, /integrations
 │   ├── src/components/
+│   │   ├── landing/                 # marketing hero, mockups, carousel, integrations, awards, footer
 │   │   ├── layout/ sidebar/ common/ # app chrome and UI primitives
 │   │   ├── home/                    # greeting, AskFred composer, recent meetings
-│   │   ├── meetings/                # library, filters, create/edit/delete dialogs
+│   │   ├── meetings/                # channel list, filters, create/edit/delete dialogs
+│   │   ├── bots/                    # Bots sidebar, workspace and Create Bot wizard
+│   │   ├── skills/ voice/           # AI Skills and Voice Agents local UI surfaces
 │   │   ├── meeting-detail/          # player, transcript, annotations, summary, tasks, chapters
-│   │   ├── notebook/                # Notebook page, cards, rich-text editor, note modal, tags
+│   │   ├── notebook/                # Notes page, uploads/channels, rich-text editor, tags
 │   │   ├── assistant/              # Daily Brief, Meeting Prep, Scheduler, tasks, email/Slack
-   │   ├── integrations/           # local integration connection cards
-   │   ├── import/                  # dropzone, preview, import modal
+│   │   ├── integrations/           # local integration connection cards
+│   │   ├── import/                  # dropzone, preview, import modal
 │   │   ├── askfred/ search/ settings/
 │   ├── src/hooks/                   # queries, media player, AskFred, theme inputs
 │   ├── src/lib/api.ts               # the only module that knows the backend URL
@@ -158,7 +191,7 @@ firefliesClone/
 | `notes` | id, user_id, meeting_id (nullable), title, sanitized HTML content, category, is_pinned, source, source_segment_id/timestamp | user-owned; meeting link uses `SET NULL` |
 | `tags` | id, user_id, name (unique per user) | normalized vocabulary |
 | `note_tags` | note_id, tag_id | many-to-many note/tag link; cascades from either side |
-| `summaries` | id, meeting_id (unique), content, decisions, next_steps, generated_by | one per meeting |
+| `summaries` | id, meeting_id (unique), content, key_points, decisions, next_steps, generated_by | one per meeting |
 | `action_items` | id, meeting_id, title, description, assignee_id, due_date, status, position | meeting; optional participant assignee |
 | `topics` | id, name (unique) | many-to-many meetings |
 | `meeting_participants` | meeting_id, participant_id, role | join table |
@@ -174,9 +207,11 @@ firefliesClone/
   nothing, so imports and test runs do not leak rows. People shared with other meetings stay.
   Annotations cascade with both the meeting and the transcript segment.
 - **Schema migrations are additive only.** `app/database/migrations.py` checks `PRAGMA table_info` and
-  adds missing columns (`description`, chapter timing, `generated_by`, `timestamps_estimated`, audio
-  metadata), and creates the annotation table with `checkfirst=True` for existing databases. It
-  never drops or rewrites existing data. A separate idempotent data migration renames only legacy
+  adds missing columns (`description`, chapter timing, `generated_by`, `key_points`,
+  `timestamps_estimated`, audio metadata), and creates the annotation table with `checkfirst=True` for
+  existing databases. It never drops or rewrites existing data. A separate idempotent data migration
+  renames only legacy participant/user email domains, and seeded summaries created before key points
+  existed are backfilled from the seed definitions only while they remain untouched demo text.
   demo email domains (`@meetly.*` → `@firefliesclone.app`) and skips any address that already exists.
 - The synthetic seed library (8 meetings, 192 segments, 8 summaries, 36 action items, 12
   participants, 29 topics) is inserted only when the owner has no meetings. Two additional real
@@ -262,11 +297,46 @@ extractive summary/AskFred output and labels it as a local fallback rather than 
 - Missing metadata or a file deleted from disk yields a clear `404`, not a server path.
 - The frontend player is a real `<audio>` element driven by `loadedmetadata`, `timeupdate`, `play`,
   `pause`, `seeking`, `seeked`, `ended` and `error`. Volume, speed and seek controls call the
-  element directly. When no recording is attached, the transcript clock runs in a clearly-labelled
-  **preview mode** instead of pretending audio exists.
+  element directly. When no recording is attached, transport controls are disabled and the player
+  asks for an MP3 or WAV; no timer simulation is used.
 - Transcript ↔ audio sync: `timeupdate` updates the active turn; the transcript auto-scrolls while
   playing; clicking a turn seeks the recording. Time updates are throttled to 0.1 s to limit
   re-renders. If a transcript runs past the end of the recording the player says so.
+
+### AI meeting summary (Gemini)
+
+`POST /api/meetings/{id}/generate-summary` runs the same pipeline as the Notepad panel:
+
+1. Load the meeting transcript with exact `t=` seconds per turn.
+2. Ask Gemini for one JSON object containing overview, key points, decisions, next steps, action
+   items and topics.
+3. Validate the shape with Pydantic; one malformed item is dropped without discarding the rest.
+4. **Ground every narrative claim in a quote.** Key points, decisions, next steps and action items
+   must include a verbatim transcript excerpt. The server normalizes punctuation/spacing and drops
+   any item whose quote is not actually present, so a model cannot persist an invented decision or
+   task.
+5. Resolve assignees by exact participant name only; an unknown name stays unassigned, never a
+   fabricated person.
+6. Snap chapter starts to a real transcript turn, drop chapters outside the transcript and clamp ends
+   to the transcript length, so every displayed timestamp is a real utterance.
+7. Persist the summary, action items and topic links in one transaction. Existing tasks are matched
+   by title so regeneration never duplicates them, and user edits are never overwritten.
+
+Failure behavior is explicit and safe:
+
+- Malformed JSON, validation failure or a database error returns an error and leaves all existing
+  data unchanged.
+- If Gemini is unavailable (missing key, quota, timeout) **and the meeting already has a summary**,
+  the request returns an error such as “Gemini rate limit or quota exceeded… Your existing summary
+  was left unchanged.” Nothing is replaced.
+- If Gemini is unavailable **and the meeting has no summary**, the service saves a deterministic
+  local extractive summary labelled `local-extractive`, with a `notice` explaining that it quotes
+  transcript wording and is not AI-written.
+
+The UI shows a “Generating with Gemini” status with skeleton rows for a first summary, a
+“Regenerating…” state that keeps the current summary visible, an error banner, an amber notice for a
+local fallback, and explicit empty copy for key points, decisions and next steps that were not found.
+
 
 ### AMI Meeting Corpus demo recordings (real audio, automatic transcripts)
 
@@ -583,6 +653,12 @@ two AMI demos always use their real recordings.
     Assistant actions explain that an inbox or workspace must be connected before sending.
 16. **Notebook channels are browser-local.** Channel creation and search work, but channels are not
     synced to SQLite or shared across devices.
+17. **Bots, AI Skills and Voice Agents are local UI demos.** Created bots persist in browser
+    localStorage (`meetly-bots`), and the Bots composer answers through the real AskFred backend over
+    saved meetings. Skill toggles, skill runs, live calls, voice cloning and agent setup do not
+    execute backend work and say so in the UI.
+18. **Invite delivery is not connected.** The rail Invite dialog validates an email and confirms
+    locally; no email is sent.
 
 ## Deployment readiness
 
