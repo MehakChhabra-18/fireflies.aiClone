@@ -92,7 +92,7 @@ export function SchedulerPage() {
       )}
 
       <p className="mt-8 text-[13px] text-ink-faint">
-        Read only, Meetly asks before it writes anything.
+        Read only, FireFlies AI Clone asks before it writes anything.
       </p>
 
       <div className="mt-8 w-full max-w-[360px] rounded-xl border border-line bg-elevated p-4">
@@ -122,7 +122,7 @@ export function SchedulerPage() {
 
       <div className="absolute bottom-6 right-6 hidden items-center gap-2.5 rounded-full border border-line bg-elevated px-4 py-2 text-[12.5px] font-medium text-ink-dim shadow-[0_8px_24px_rgba(0,0,0,0.2)] md:flex">
         <span className="h-2.5 w-2.5 rounded-full border-2 border-accent" aria-hidden />
-        Get started · 0/7
+        Get started · 1/7
       </div>
     </div>
   );
