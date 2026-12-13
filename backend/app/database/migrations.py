@@ -19,6 +19,7 @@ ADDITIVE_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("meeting_topics", "start_seconds", "INTEGER"),
     ("meeting_topics", "end_seconds", "INTEGER"),
     ("summaries", "generated_by", "VARCHAR(80)"),
+    ("summaries", "key_points", "TEXT"),
     ("transcript_segments", "timestamps_estimated", "BOOLEAN NOT NULL DEFAULT 0"),
     ("meetings", "audio_filename", "VARCHAR(120)"),
     ("meetings", "audio_original_name", "VARCHAR(255)"),

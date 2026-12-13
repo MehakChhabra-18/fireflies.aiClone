@@ -124,6 +124,7 @@ def list_notes(
     category: str | None = None,
     pinned: bool | None = None,
     tag: str | None = None,
+    meeting_id: str | None = None,
     sort: str = "updated",
     page: int = 1,
     limit: int = DEFAULT_LIMIT,
@@ -136,6 +137,8 @@ def list_notes(
         filters.append(or_(Note.title.ilike(needle), Note.content.ilike(needle)))
     if category:
         filters.append(Note.category == category)
+    if meeting_id:
+        filters.append(Note.meeting_id == meeting_id)
     if pinned is not None:
         filters.append(Note.is_pinned.is_(pinned))
     if tag and tag.strip():

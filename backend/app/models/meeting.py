@@ -303,6 +303,7 @@ class Summary(Base):
         index=True,
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    key_points: Mapped[str | None] = mapped_column(Text, nullable=True)
     decisions: Mapped[str | None] = mapped_column(Text, nullable=True)
     next_steps: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Gemini model id for AI-generated summaries; NULL for seeded/human text.

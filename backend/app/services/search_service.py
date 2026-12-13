@@ -156,6 +156,7 @@ def exists_summary(pattern: str):
             Summary.meeting_id == Meeting.id,
             or_(
                 Summary.content.ilike(pattern),
+                Summary.key_points.ilike(pattern),
                 Summary.decisions.ilike(pattern),
                 Summary.next_steps.ilike(pattern),
             ),

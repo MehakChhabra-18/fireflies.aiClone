@@ -38,6 +38,7 @@ class SeedActionItem:
 @dataclass(frozen=True)
 class SeedSummary:
     content: str
+    key_points: str | None = None
     decisions: str | None = None
     next_steps: str | None = None
 

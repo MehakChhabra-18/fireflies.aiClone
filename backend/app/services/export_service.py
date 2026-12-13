@@ -95,6 +95,8 @@ def summary_markdown(db: Session, meeting_id: str) -> tuple[str, str]:
         lines.append(f"- **Summary model:** {summary.generated_by}")
     lines += ["", "## Overview", "", summary.content.strip(), ""]
 
+    if summary.key_points and summary.key_points.strip():
+        lines += ["## Key points", "", summary.key_points.strip(), ""]
     if summary.decisions and summary.decisions.strip():
         lines += ["## Key decisions", "", summary.decisions.strip(), ""]
     if summary.next_steps and summary.next_steps.strip():

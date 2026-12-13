@@ -122,6 +122,22 @@ async def store_audio(db: Session, meeting_id: str, upload: UploadFile) -> str:
 
     meeting = _find_meeting(db, meeting_id)
     suffix = _suffix(upload.filename)
+    declared = (upload.content_type or "").split(";")[0].strip().lower()
+    allowed_types = {
+        "",
+        "application/octet-stream",
+        "audio/mpeg",
+        "audio/mpeg3",
+        "audio/mp3",
+        "audio/x-mpeg-3",
+        "audio/wav",
+        "audio/wave",
+        "audio/x-wav",
+        "audio/vnd.wave",
+        "audio/x-pn-wav",
+    }
+    if declared not in allowed_types:
+        raise InvalidInputError("Audio must be an MP3 or WAV file.")
     max_bytes = max(1, settings.max_audio_upload_mb) * 1024 * 1024
 
     generated = f"{meeting.id}-{uuid4().hex[:12]}{suffix}"
@@ -163,6 +179,9 @@ async def store_audio(db: Session, meeting_id: str, upload: UploadFile) -> str:
         temporary.unlink(missing_ok=True)
         logger.exception("Could not save audio upload")
         raise InvalidInputError("The recording could not be saved. Please try again.") from exc
+    finally:
+        # Covers client disconnects/cancellation as well as validation failures.
+        temporary.unlink(missing_ok=True)
 
     return _finalize_audio(
         db,

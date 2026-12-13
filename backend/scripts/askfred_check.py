@@ -71,8 +71,11 @@ def expect_local_fallback(fn, label: str) -> None:
     check(
         label,
         result.model == askfred_service.LOCAL_ASKFRED_MODEL
-        and result.answer.startswith("Local extractive answer"),
-        f"(model={result.model})",
+        and (
+            result.answer.startswith("Local extractive answer")
+            or result.basis == "not_found"
+        ),
+        f"(model={result.model}, basis={result.basis})",
     )
 
 

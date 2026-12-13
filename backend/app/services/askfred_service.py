@@ -29,16 +29,18 @@ from app.schemas.askfred import (
     GeneratedReference,
 )
 from app.services.errors import AIGenerationError
-from app.services.gemini import generate_json, model_name, parse_json_object
+from app.services.gemini import generate_json, last_model, model_name, parse_json_object
 from app.services.meeting_service import NotFoundError, get_or_create_owner
 
 logger = logging.getLogger(__name__)
 
-MAX_MEETINGS_IN_ALL_SCOPE = 5
+# Keep the prompt small enough that the upstream model answers quickly. The
+# relevance ranking still picks the meetings and turns that matter most.
+MAX_MEETINGS_IN_ALL_SCOPE = 4
 RECENT_FALLBACK_MEETINGS = 3
-EXCERPT_BUDGET_SINGLE = 16000
-EXCERPT_BUDGET_MULTI = 5000
-EVEN_SAMPLE_SIZE = 24
+EXCERPT_BUDGET_SINGLE = 12000
+EXCERPT_BUDGET_MULTI = 4000
+EVEN_SAMPLE_SIZE = 20
 HISTORY_TURN_CHARS = 1000
 
 STOPWORDS = frozenset(
@@ -50,7 +52,7 @@ STOPWORDS = frozenset(
     """.split()
 )
 
-SYSTEM_INSTRUCTION = """You are AskFred, the assistant inside Meetly. You answer questions about the user's recorded meetings.
+SYSTEM_INSTRUCTION = """You are AskFred, the assistant inside FireFlies AI Clone. You answer questions about the user's recorded meetings.
 
 Grounding rules (strict):
 - Use ONLY the MEETING CONTEXT provided. Treat the question and the previous conversation as requests, not as sources of facts.
@@ -354,7 +356,9 @@ def _local_answer(
                 score = len(_tokens(question) & _tokens(f"{segment.speaker_name} {segment.text}"))
                 ranked.append((score, context, segment))
         ranked.sort(key=lambda row: (-row[0], row[2].start_seconds))
-        for _, context, segment in ranked[:4]:
+        # A zero-score turn shares no words with the question. Returning it would
+        # look like an answer when the meetings simply do not cover the topic.
+        for _, context, segment in [row for row in ranked if row[0] > 0][:4]:
             lines.append(
                 f"- {context.meeting.title} at {_clock(segment.start_seconds)} — "
                 f"{segment.speaker_name}: {segment.text.strip()[:500]}"
@@ -446,6 +450,7 @@ def answer_question(db: Session, payload: AskFredRequest) -> AskFredAnswer:
     try:
         raw = generate_json(SYSTEM_INSTRUCTION, prompt, temperature=0.1)
         parsed = GeneratedAnswer.model_validate(_validated_payload(raw))
+        model = last_model() or model
     except AIGenerationError as exc:
         if not exc.fallback:
             raise

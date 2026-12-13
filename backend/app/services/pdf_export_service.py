@@ -232,7 +232,7 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
         topMargin=17 * mm,
         bottomMargin=20 * mm,
         title=title,
-        author="Meetly",
+        author="FireFlies AI Clone",
         subject="Meeting notes, action items and transcript",
     )
 
@@ -259,6 +259,13 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
         story.append(_p(summary.content.strip(), styles["body"]))
     else:
         story.append(_p("No summary has been saved for this meeting.", styles["muted"]))
+
+    story.append(_p("Key points", styles["heading"]))
+    key_points = _bullets(summary.key_points if summary else None, styles["bullet"])
+    if key_points:
+        story.extend(key_points)
+    else:
+        story.append(_p("No key points were saved for this meeting.", styles["muted"]))
 
     story.append(_p("Key decisions", styles["heading"]))
     decisions = _bullets(summary.decisions if summary else None, styles["bullet"])
@@ -313,7 +320,7 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
     story.append(Spacer(1, 6))
     story.append(
         _p(
-            "Generated from the saved meeting data in Meetly. "
+            "Generated from the saved meeting data in FireFlies AI Clone. "
             "AI summary text should be reviewed before it is acted on.",
             styles["muted"],
         )
@@ -323,7 +330,7 @@ def meeting_pdf(db: Session, meeting_id: str) -> tuple[str, bytes]:
         canvas.saveState()
         canvas.setFont(FONT_REGULAR, 8)
         canvas.setFillColor(colors.HexColor("#6e6e79"))
-        canvas.drawString(18 * mm, 11 * mm, "Meetly")
+        canvas.drawString(18 * mm, 11 * mm, "FireFlies AI Clone")
         canvas.drawRightString(A4[0] - 18 * mm, 11 * mm, f"Page {document.page}")
         canvas.restoreState()
 

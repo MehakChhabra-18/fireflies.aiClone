@@ -24,7 +24,8 @@ EXPECTED = {
     },
     "TranscriptResponse": {"meetingId", "meetingTitle", "total", "segments"},
     "Summary": {
-        "id", "meetingId", "content", "decisions", "nextSteps", "generatedBy", "createdAt", "updatedAt",
+        "id", "meetingId", "content", "keyPoints", "decisions", "nextSteps", "generatedBy",
+        "createdAt", "updatedAt",
     },
     "ActionItem": {
         "id", "meetingId", "title", "description", "assigneeId", "assignee", "dueDate",

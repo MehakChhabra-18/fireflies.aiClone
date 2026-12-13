@@ -46,6 +46,8 @@ def seed_database() -> None:
             select(func.count()).select_from(Meeting).where(Meeting.owner_id == owner.id)
         )
         if already_seeded:
+            if _backfill_seeded_key_points(session):
+                session.commit()
             return
 
         for seed in MEETINGS:
@@ -57,6 +59,29 @@ def seed_database() -> None:
         raise
     finally:
         session.close()
+
+
+def _backfill_seeded_key_points(session: Session) -> bool:
+    """Add key points to seeded summaries created before that column existed.
+
+    Only rows that are still the untouched demo summary are filled, so an AI
+    regeneration or a user edit is never overwritten.
+    """
+
+    changed = False
+    for seed in MEETINGS:
+        if not seed.summary or not seed.summary.key_points:
+            continue
+        # Older demo databases were seeded with different UUIDs, so match by title.
+        meeting = session.scalar(select(Meeting).where(Meeting.title == seed.title))
+        if meeting is None:
+            continue
+        summary = session.scalar(select(Summary).where(Summary.meeting_id == meeting.id))
+        if summary is None or summary.key_points or summary.generated_by:
+            continue
+        summary.key_points = seed.summary.key_points
+        changed = True
+    return changed
 
 
 def _owner(session: Session) -> User:
@@ -130,6 +155,7 @@ def _insert_meeting(session: Session, owner: User, seed: SeedMeeting) -> None:
                 id=_stable_id("summary", seed.key),
                 meeting_id=meeting.id,
                 content=seed.summary.content,
+                key_points=seed.summary.key_points,
                 decisions=seed.summary.decisions,
                 next_steps=seed.summary.next_steps,
             )

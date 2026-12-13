@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Meetly API"
+    app_name: str = "FireFlies AI Clone API"
     app_version: str = "1.0.0"
     environment: str = "development"
 
@@ -56,7 +56,14 @@ class Settings(BaseSettings):
     # never serialised to the frontend.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash"
-    gemini_timeout_seconds: int = 90
+    gemini_timeout_seconds: int = 25
+
+    # Groq fallback (OpenAI-compatible chat completions). Leave the key empty to
+    # disable the fallback; Gemini remains the primary provider.
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_timeout_seconds: int = 25
 
 
 @lru_cache

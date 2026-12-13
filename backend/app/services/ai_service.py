@@ -20,10 +20,15 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models import ActionItem, Meeting, Participant, Summary, Topic, TranscriptSegment
 from app.models.meeting import meeting_topics
-from app.schemas.ai import GeneratedActionItem, GeneratedMeetingIntelligence, GeneratedTopic
+from app.schemas.ai import (
+    GeneratedActionItem,
+    GeneratedMeetingIntelligence,
+    GeneratedPoint,
+    GeneratedTopic,
+)
 from app.schemas.meeting import GenerationStats, MeetingIntelligenceOut, SummaryOut
 from app.services.errors import AIGenerationError
-from app.services.gemini import DEFAULT_GEMINI_MODEL, generate_json, model_name
+from app.services.gemini import DEFAULT_GEMINI_MODEL, generate_json, last_model, model_name
 from app.services.meeting_service import NotFoundError, list_action_items, list_topics
 
 logger = logging.getLogger(__name__)
@@ -31,29 +36,38 @@ logger = logging.getLogger(__name__)
 # Well under the model's context window; long meetings are rejected rather than truncated.
 MAX_TRANSCRIPT_CHARS = 400_000
 
-SYSTEM_INSTRUCTION = """You are the meeting intelligence engine behind Meetly.
+SYSTEM_INSTRUCTION = """You are the meeting intelligence engine behind FireFlies AI Clone.
 Analyse the meeting transcript you are given and respond with one JSON object.
 
 Strict rules:
-- Use only facts stated in the transcript. Never invent facts, names, numbers, decisions or deadlines.
+- Use only facts stated in the transcript. Never invent facts, names, numbers, decisions, tasks or deadlines.
+- Every key point, decision, next step and action item must include an `evidence` field: 5 to 25
+  consecutive words copied verbatim from ONE transcript turn. Do not paraphrase, shorten with
+  ellipses, or merge turns. The server verifies each quote and drops anything it cannot find.
+- key_points: 3 to 6 factual discussion points a reader would want to remember. Do not repeat the
+  overview verbatim, and do not list decisions or tasks here.
 - decisions: only explicit agreements ("we decided", "let's go with", "approved", "we will ship").
-  Questions, options, opinions and general discussion are NOT decisions.
+  Questions, options, opinions and general discussion are NOT decisions. Use an empty array if none.
 - next_steps: concrete follow-up steps that were discussed. Do not repeat decisions here.
-- action_items: tasks a person agreed to do. Each has title, description, assignee and due_date.
-  assignee must be copied exactly from the Participants list, and only when the transcript clearly
-  identifies the owner; otherwise null. due_date must be YYYY-MM-DD only when a specific date is
-  explicitly stated; otherwise null.
+- action_items: tasks a person agreed to do. Each has title, description, assignee, due_date and
+  evidence. assignee must be copied exactly from the Participants list, and only when the transcript
+  clearly identifies the owner; otherwise null. due_date must be YYYY-MM-DD only when a specific
+  date is explicitly stated; otherwise null.
 - topics: 3 to 8 main discussion topics in chronological order. name is a short lowercase label.
   start_seconds and end_seconds are integers copied from the transcript "t=" values (seconds),
-  with start_seconds < end_seconds and both within the meeting length.
+  with start_seconds < end_seconds and both within the meeting length. If unsure, use the t= value
+  of the turn where the topic begins.
 - overview: 2 to 4 factual sentences describing what the meeting covered and concluded.
 - If the meeting already has action items or topics (listed in the prompt), reuse their exact wording
   when you mention the same task or topic again. Only add an item that is genuinely new.
 - Use empty arrays when nothing applies. Never output Markdown, code fences or commentary.
 
 Required JSON shape:
-{"overview": string, "decisions": [string], "next_steps": [string],
- "action_items": [{"title": string, "description": string|null, "assignee": string|null, "due_date": "YYYY-MM-DD"|null}],
+{"overview": string,
+ "key_points": [{"text": string, "evidence": string}],
+ "decisions": [{"text": string, "evidence": string}],
+ "next_steps": [{"text": string, "evidence": string}],
+ "action_items": [{"title": string, "description": string|null, "assignee": string|null, "due_date": "YYYY-MM-DD"|null, "evidence": string}],
  "topics": [{"name": string, "description": string|null, "start_seconds": integer, "end_seconds": integer}]}"""
 
 
@@ -154,7 +168,7 @@ def parse_model_output(raw: str) -> GeneratedMeetingIntelligence:
     except ValidationError as exc:
         logger.warning("Gemini output failed validation: %s", exc.error_count())
         raise AIGenerationError(
-            "Gemini's response did not include a usable overview. Try regenerating.", 502
+            "Gemini's response did not match the required summary shape. Try regenerating.", 502
         ) from exc
 
 
@@ -162,6 +176,61 @@ def _bullets(items: list[str]) -> str | None:
     """Store lists as '- item' lines, matching the format of seeded summaries."""
 
     return "\n".join(f"- {item}" for item in items) if items else None
+
+
+GROUNDING_MIN_CHARS = 8
+
+
+def _normalise_quote(text: str) -> str:
+    """Word tokens only, so punctuation and spacing cannot hide a real quote."""
+
+    return " ".join(_WORD.findall(text.casefold()))
+
+
+def _evidence_found(evidence: str, corpus: str) -> bool:
+    normalised = _normalise_quote(evidence)
+    return len(normalised) >= GROUNDING_MIN_CHARS and normalised in corpus
+
+
+def ground_intelligence(
+    parsed: GeneratedMeetingIntelligence, transcript_text: str
+) -> GeneratedMeetingIntelligence:
+    """Drop any claim whose evidence quote is not actually in the transcript.
+
+    This is the accuracy gate: a model can phrase a decision or task however it
+    likes, but it cannot persist one without quoting the words that support it.
+    """
+
+    corpus = _normalise_quote(transcript_text)
+    dropped: dict[str, int] = {}
+
+    def keep_points(points: list[GeneratedPoint], label: str) -> list[GeneratedPoint]:
+        kept = [point for point in points if _evidence_found(point.evidence, corpus)]
+        if len(kept) != len(points):
+            dropped[label] = len(points) - len(kept)
+        return kept
+
+    key_points = keep_points(parsed.key_points, "key_points")
+    decisions = keep_points(parsed.decisions, "decisions")
+    next_steps = keep_points(parsed.next_steps, "next_steps")
+
+    action_items = [
+        item for item in parsed.action_items if _evidence_found(item.evidence, corpus)
+    ]
+    if len(action_items) != len(parsed.action_items):
+        dropped["action_items"] = len(parsed.action_items) - len(action_items)
+
+    if dropped:
+        logger.warning("Dropped ungrounded model claims (no matching quote): %s", dropped)
+
+    return parsed.model_copy(
+        update={
+            "key_points": key_points,
+            "decisions": decisions,
+            "next_steps": next_steps,
+            "action_items": action_items,
+        }
+    )
 
 
 LOCAL_SUMMARY_MODEL = "local-extractive"
@@ -265,8 +334,22 @@ def _local_intelligence(
         f"Local extractive summary (AI unavailable). {meeting.title}: "
         f"{opening}"
     )[:3900]
-    decisions = _extract_sentences(segments, _DECISION, 4)
-    next_steps = _extract_sentences(segments, _NEXT_STEP, 4)
+    decisions_text = _extract_sentences(segments, _DECISION, 4)
+    next_steps_text = _extract_sentences(segments, _NEXT_STEP, 4)
+    excluded = set(decisions_text) | set(next_steps_text)
+
+    key_points: list[GeneratedPoint] = []
+    for segment in segments:
+        for sentence in _sentences(segment.text):
+            if len(sentence) < 40 or sentence in excluded:
+                continue
+            if any(names_match(sentence, point.text) for point in key_points):
+                continue
+            key_points.append(GeneratedPoint(text=sentence[:500], evidence=sentence[:500]))
+            if len(key_points) >= 4:
+                break
+        if len(key_points) >= 4:
+            break
 
     action_items: list[GeneratedActionItem] = []
     for segment in segments:
@@ -287,6 +370,7 @@ def _local_intelligence(
                     description=None,
                     assignee=assignee,
                     due_date=None,
+                    evidence=sentence[:500],
                 )
             )
             if len(action_items) >= 5:
@@ -294,13 +378,14 @@ def _local_intelligence(
         if len(action_items) >= 5:
             break
 
-    if not next_steps:
-        next_steps = [item.title for item in action_items[:3]]
+    if not next_steps_text:
+        next_steps_text = [item.title for item in action_items[:3]]
 
     return GeneratedMeetingIntelligence(
         overview=overview,
-        decisions=decisions,
-        next_steps=next_steps,
+        key_points=key_points,
+        decisions=[GeneratedPoint(text=text, evidence=text) for text in decisions_text],
+        next_steps=[GeneratedPoint(text=text, evidence=text) for text in next_steps_text],
         action_items=action_items,
         topics=_local_topics(db, meeting, segments, transcript_length),
     )
@@ -315,8 +400,9 @@ def _apply_summary(
         db.add(summary)
 
     summary.content = parsed.overview
-    summary.decisions = _bullets(parsed.decisions)
-    summary.next_steps = _bullets(parsed.next_steps)
+    summary.key_points = _bullets([point.text for point in parsed.key_points])
+    summary.decisions = _bullets([point.text for point in parsed.decisions])
+    summary.next_steps = _bullets([point.text for point in parsed.next_steps])
     summary.generated_by = model
     return summary
 
@@ -395,6 +481,19 @@ def _chapter_bounds(topic: GeneratedTopic, transcript_length: int) -> tuple[int,
     return topic.start_seconds, end
 
 
+def _snap_start(start_seconds: int, segment_starts: list[int]) -> int:
+    """Move a chapter start onto a real speaker turn.
+
+    The model only sees the transcript, but it can still round a timestamp or
+    copy the wrong ``t=`` value. Snapping guarantees that clicking a chapter
+    lands on an actual utterance instead of an invented offset.
+    """
+
+    if not segment_starts:
+        return start_seconds
+    return min(segment_starts, key=lambda value: (abs(value - start_seconds), value))
+
+
 def _resolve_topic(db: Session, linked_names: dict[str, str], name: str) -> Topic:
     """Reuse the meeting's topic that matches `name`, else the shared topic, else create it."""
 
@@ -418,6 +517,7 @@ def _sync_topics(
     meeting: Meeting,
     generated: list[GeneratedTopic],
     transcript_length: int,
+    segment_starts: list[int],
 ) -> tuple[int, int]:
     """Upsert topic links with chapter timing; clear timing from stale chapters.
 
@@ -448,6 +548,11 @@ def _sync_topics(
         if bounds is None:
             continue
         start, end = bounds
+        start = _snap_start(start, segment_starts)
+        if end <= start:
+            end = min(transcript_length, start + 1)
+        if end <= start:
+            continue
 
         shared = _resolve_topic(db, linked_names, topic.name)
         if shared.id in kept_topic_ids:
@@ -524,12 +629,30 @@ def generate_meeting_intelligence(db: Session, meeting_id: str) -> MeetingIntell
     )
 
     model = _model_name()
+    existing_summary = db.scalar(select(Summary).where(Summary.meeting_id == meeting.id))
+    notice: str | None = None
     try:
         raw = _call_gemini(prompt)
-        parsed = parse_model_output(raw)
+        parsed = ground_intelligence(parse_model_output(raw), transcript_text)
+        model = last_model() or model
     except AIGenerationError as exc:
         if not exc.fallback:
+            if existing_summary is not None:
+                raise AIGenerationError(
+                    f"{exc.message} Your existing summary was left unchanged.",
+                    exc.status_code,
+                ) from exc
             raise
+        if existing_summary is not None:
+            logger.warning(
+                "Gemini unavailable for meeting %s; keeping the existing summary (%s)",
+                meeting_id,
+                exc,
+            )
+            raise AIGenerationError(
+                f"{exc.message} Your existing summary was left unchanged.",
+                exc.status_code,
+            ) from exc
         logger.warning(
             "Gemini summary unavailable for meeting %s; using local extractive fallback (%s)",
             meeting_id,
@@ -546,6 +669,10 @@ def generate_meeting_intelligence(db: Session, meeting_id: str) -> MeetingIntell
             transcript_length,
         )
         model = LOCAL_SUMMARY_MODEL
+        notice = (
+            f"{exc.message} A local extractive summary was saved instead; "
+            "it quotes the transcript and is not AI-written."
+        )
     participants_by_name = {participant.name.strip().lower(): participant for participant in participants}
 
     try:
@@ -554,7 +681,11 @@ def generate_meeting_intelligence(db: Session, meeting_id: str) -> MeetingIntell
             db, meeting, parsed.action_items, participants_by_name
         )
         topics_added, chapters_total = _sync_topics(
-            db, meeting, parsed.topics, transcript_length
+            db,
+            meeting,
+            parsed.topics,
+            transcript_length,
+            sorted({segment.start_seconds for segment in segments}),
         )
         db.commit()
     except SQLAlchemyError as exc:
@@ -589,4 +720,5 @@ def generate_meeting_intelligence(db: Session, meeting_id: str) -> MeetingIntell
             topics_added=topics_added,
             chapters_total=chapters_total,
         ),
+        notice=notice,
     )

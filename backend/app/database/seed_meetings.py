@@ -44,6 +44,14 @@ MEETINGS: list[SeedMeeting] = [
                 "next sprint, and the EU tax rate change remains the only date-driven "
                 "risk."
             ),
+            key_points=(
+                "- The squad committed twenty-four points against roughly fifty-eight "
+                "points of capacity.\n"
+                "- The sprint goal is failed-payment recovery without contacting support.\n"
+                "- Invoice PDF export reuses the existing renderer; 3DS hardening moves "
+                "to a two-day spike.\n"
+                "- The EU tax rate change is the only date-driven risk."
+            ),
             decisions=(
                 "- Failed-payment recovery is the top story at eight points with four "
                 "acceptance cases, including a concurrent manual payment.\n"
@@ -126,6 +134,14 @@ MEETINGS: list[SeedMeeting] = [
                 "calendar prompt deferred until the connect action, and a collapsed "
                 "invite step built around a shareable link."
             ),
+            key_points=(
+                "- Sign-up completion rose to seventy-four percent on iOS and seventy "
+                "percent on Android.\n"
+                "- Median completion time fell from four minutes ten to two minutes "
+                "thirty-five.\n"
+                "- Remaining drop-off concentrates on the workspace-name step.\n"
+                "- Android calendar permission denials are the largest permanent loss."
+            ),
             decisions=(
                 "- Prefill the workspace name from the email domain or display name "
                 "as a real editable value, not a placeholder.\n"
@@ -199,6 +215,16 @@ MEETINGS: list[SeedMeeting] = [
                 "quarantines failures into a dead-letter topic instead of dropping "
                 "them. Peak volume is about nine hundred events per second and "
                 "estimated running cost is roughly two hundred and eighty a month."
+            ),
+            key_points=(
+                "- A partitioned log now sits in front of the write path after a "
+                "September incident.\n"
+                "- Events are keyed by workspace id across four partitions with two "
+                "consumers.\n"
+                "- Validation runs at the producer and consumer, with a replayable "
+                "dead-letter topic.\n"
+                "- Peak volume is about nine hundred events per second at roughly two "
+                "hundred and eighty a month."
             ),
             decisions=(
                 "- Partition by workspace id; no global ordering guarantee.\n"
@@ -275,6 +301,14 @@ MEETINGS: list[SeedMeeting] = [
                 "one till at a time. The approved returns wording arrives the same "
                 "day, and the receipt change can only deploy after a store's firmware "
                 "is complete."
+            ),
+            key_points=(
+                "- Northwind chose a January rollout over a partial rollout.\n"
+                "- Three waves: twenty-eight stores, then seven, then the final seven "
+                "finishing on the twelfth.\n"
+                "- A point-of-sale firmware update takes each terminal offline for four "
+                "minutes.\n"
+                "- Receipt changes can only deploy after each store's firmware completes."
             ),
             decisions=(
                 "- Three-wave rollout finishing end of day on the twelfth.\n"
@@ -355,6 +389,14 @@ MEETINGS: list[SeedMeeting] = [
                 "so the team agreed to replay their test events against staging on "
                 "Thursday to find any incompatibility first."
             ),
+            key_points=(
+                "- A blocked deploy was traced to missing staging sandbox credentials.\n"
+                "- The fixture restore script is now part of suite setup, removing the "
+                "Monday reset failures.\n"
+                "- A mobile-only coupon test fails on toast timing.\n"
+                "- The billing vendor ships a webhook change on Friday; test events "
+                "replay on Thursday."
+            ),
             decisions=(
                 "- Fix the mobile coupon assertion by waiting for the toast animation "
                 "instead of adding arbitrary sleeps.\n"
@@ -424,6 +466,15 @@ MEETINGS: list[SeedMeeting] = [
                 "than from execution. Other themes were a shared staging environment "
                 "that cost two teams a day each, schema changes learned about from "
                 "failing tests, and nine days of continuous on-call for three people."
+            ),
+            key_points=(
+                "- The cutover succeeded with no lost writes and four hours of stale "
+                "reporting data.\n"
+                "- The rehearsed rollback took eleven minutes; the project finished six "
+                "days late.\n"
+                "- The slip came from an unplanned eleven-month historical backfill.\n"
+                "- Shared staging contention and nine days of on-call were the other "
+                "main themes."
             ),
             decisions=(
                 "- Migration plans must include a historical data inventory with row "
@@ -504,6 +555,15 @@ MEETINGS: list[SeedMeeting] = [
                 "definition on every metric title. The six-panel skeleton empty state "
                 "is replaced by a single explanatory panel with a clearly muted "
                 "example preview, and export moves beside the chart title."
+            ),
+            key_points=(
+                "- Five of eight usability participants never found the date range "
+                "control.\n"
+                "- Three participants wrongly concluded the dashboard only shows seven "
+                "days.\n"
+                "- Version two moves global controls above the chart with labelled preset "
+                "chips.\n"
+                "- A single explanatory empty state replaces the six-panel skeleton."
             ),
             decisions=(
                 "- Date range becomes a persistent labelled control with preset chips "
@@ -589,6 +649,15 @@ MEETINGS: list[SeedMeeting] = [
                 "the new path before production traffic — was accepted as a design "
                 "step. Both interviewers found the answers well structured and "
                 "specific."
+            ),
+            key_points=(
+                "- The candidate made a nightly settlement job resumable with "
+                "checkpointed chunks.\n"
+                "- Double payments were guarded with a deterministic business key and "
+                "conflict counting.\n"
+                "- On the incident scenario she prioritised stopping the producer and "
+                "preserving the affected window.\n"
+                "- Her full-day replay proposal was accepted as a design step."
             ),
             decisions=(
                 "- The candidate advances to the next stage pending written feedback.\n"

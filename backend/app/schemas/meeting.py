@@ -182,6 +182,7 @@ class SummaryOut(APIModel):
     id: str
     meeting_id: str
     content: str
+    key_points: str | None = None
     decisions: str | None = None
     next_steps: str | None = None
     generated_by: str | None = None
@@ -279,6 +280,8 @@ class MeetingIntelligenceOut(APIModel):
     action_items: list[ActionItemOut]
     topics: list[TopicOut]
     stats: GenerationStats
+    # Set when Gemini was unavailable and a labelled local fallback was saved.
+    notice: str | None = None
 
 
 class MessageResponse(APIModel):
