@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import GoogleCredential, Meeting, User
+from app.models.types import utcnow
 from app.schemas.google_drive import (
     GoogleImportRequest,
     GoogleImportResponse,
@@ -37,7 +38,7 @@ from app.schemas.google_drive import (
     GoogleStatus,
 )
 from app.schemas.transcript import TranscriptImportIn
-from app.services import audio_service
+from app.services import audio_service, processing_pipeline
 from app.services.meeting_service import get_meeting, get_or_create_owner
 from app.services.transcript_import_service import import_transcript
 
@@ -298,6 +299,8 @@ def _attach_audio(meeting: Meeting, info: dict, filename: str, content_type: str
     meeting.audio_original_name = info.get("name") or filename
     meeting.audio_content_type = content_type
     meeting.audio_size_bytes = size
+    meeting.audio_updated_at = utcnow()
+    meeting.audio_duration_seconds = None
 
 
 def import_recording(
@@ -340,8 +343,8 @@ def import_recording(
         owner_id=user.id,
         title=title,
         description=(
-            "Imported from Google Drive. No transcript was supplied, so add or paste one on the "
-            "meeting page before generating an AI summary."
+            "Imported from Google Drive. No transcript was supplied, so the recording is "
+            "transcribed automatically before its AI summary is generated."
         ),
         starts_at=starts_at,
         duration_minutes=duration,
@@ -351,6 +354,7 @@ def import_recording(
     db.flush()
     _attach_audio(meeting, info, filename, mime, len(content))
     db.commit()
+    processing_pipeline.enqueue_meeting_pipeline(db, meeting, auto_transcribe=True)
     return GoogleImportResponse(meeting=get_meeting(db, meeting.id), transcript_imported=False)
 
 

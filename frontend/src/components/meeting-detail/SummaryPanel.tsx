@@ -25,6 +25,8 @@ export interface SummaryPanelProps {
   generating: boolean;
   generateError: string | null;
   notice: string | null;
+  /** Automatic upload processing is running; disable duplicate generation. */
+  pipelineBusy?: boolean;
   onGenerate: () => void;
   onSeek: (seconds: number) => void;
   onCreateActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
@@ -106,6 +108,7 @@ export function SummaryPanel({
   generating,
   generateError,
   notice,
+  pipelineBusy = false,
   onGenerate,
   onSeek,
   onCreateActionItem,
@@ -120,7 +123,7 @@ export function SummaryPanel({
   return (
     <section
       aria-label="Meeting summary"
-      aria-busy={generating}
+      aria-busy={generating || pipelineBusy}
       className="space-y-6 rounded-xl border border-line bg-surface p-5"
     >
       <AIStatusCard
@@ -129,10 +132,11 @@ export function SummaryPanel({
         generating={generating}
         generateError={generateError}
         notice={notice}
+        pipelineBusy={pipelineBusy}
         onGenerate={onGenerate}
       />
 
-      {generating && !summary ? (
+      {(generating || pipelineBusy) && !summary ? (
         <GeneratingSkeleton />
       ) : summary ? (
         <>

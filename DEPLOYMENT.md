@@ -28,6 +28,19 @@ GROQ_API_KEY=<secret>
 GROQ_MODEL=qwen/qwen3.8-27b
 GROQ_BASE_URL=https://api.groq.com/openai/v1
 GROQ_TIMEOUT_SECONDS=25
+# Automatic speech-to-text (reuses GROQ_API_KEY/GROQ_BASE_URL by default)
+AUTO_TRANSCRIBE_UPLOADS=true
+TRANSCRIPTION_PROVIDER=groq
+TRANSCRIPTION_MODEL=whisper-large-v3-turbo
+TRANSCRIPTION_API_KEY=<secret-or-empty-to-reuse-GROQ_API_KEY>
+TRANSCRIPTION_BASE_URL=<empty-to-reuse-GROQ_BASE_URL>
+TRANSCRIPTION_TIMEOUT_SECONDS=180
+TRANSCRIPTION_MAX_UPLOAD_MB=24
+TRANSCRIPTION_CHUNK_SECONDS=600
+TRANSCRIPTION_MAX_MINUTES=180
+TRANSCRIPTION_LANGUAGE=
+TRANSCRIPTION_PROMPT=
+PROCESSING_POLL_SECONDS=1.0
 VECTORMIND_API_KEY=<secret>
 VECTORMIND_MODEL=gpt-6-luna
 VECTORMIND_BASE_URL=https://api.vectormind-ai.tech/v1
@@ -47,6 +60,20 @@ NEXT_PUBLIC_API_URL=https://<backend-url>
 
 `NEXT_PUBLIC_API_URL` is baked into the Next.js build. Change it **before** `npm run build`, then
 redeploy.
+
+### Audio transcription pipeline on Render
+
+- `requirements.txt` installs `imageio-ffmpeg`, which bundles an `ffmpeg` binary for large-file
+  conversion/chunking. No system ffmpeg package is required.
+- The background transcription worker runs inside the FastAPI process (single worker thread +
+  SQLite queue). Deploy with **one** Uvicorn worker; multiple instances would need an external queue.
+- The default provider is Groq Whisper `whisper-large-v3-turbo`, reusing `GROQ_API_KEY` and
+  `GROQ_BASE_URL`. To use another OpenAI-compatible `/audio/transcriptions` endpoint set
+  `TRANSCRIPTION_PROVIDER`, `TRANSCRIPTION_MODEL`, `TRANSCRIPTION_API_KEY` and
+  `TRANSCRIPTION_BASE_URL`.
+- Keep the Render disk mounted at `/var/data` (audio storage) so pending jobs and recordings survive
+  restarts. `GET /api/ai/status` reports transcription configuration without exposing keys.
+- Groq Whisper does not diarize speakers; generated segments use `Unknown speaker`.
 
 The backend also accepts `https://*.vercel.app` and `https://*.onrender.com` origins through
 `allow_origin_regex`, so Vercel preview URLs work. Set `ALLOWED_ORIGINS` to the exact production

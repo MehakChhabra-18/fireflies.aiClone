@@ -12,6 +12,8 @@ export interface AIStatusCardProps {
   generating: boolean;
   generateError: string | null;
   notice: string | null;
+  /** Automatic upload processing is still running; block duplicate generation. */
+  pipelineBusy?: boolean;
   onGenerate: () => void;
 }
 
@@ -20,7 +22,18 @@ interface StatusCopy {
   detail: string;
 }
 
-function statusCopy(summary: Summary | null, generating: boolean): StatusCopy {
+function statusCopy(
+  summary: Summary | null,
+  generating: boolean,
+  pipelineBusy: boolean,
+): StatusCopy {
+  if (pipelineBusy) {
+    return {
+      title: "AI summary in progress",
+      detail:
+        "The recording is being transcribed and summarized automatically. This card updates when processing finishes.",
+    };
+  }
   if (generating) {
     return summary
       ? {
@@ -65,10 +78,15 @@ export function AIStatusCard({
   generating,
   generateError,
   notice,
+  pipelineBusy = false,
   onGenerate,
 }: AIStatusCardProps) {
-  const copy = statusCopy(summary, generating);
-  const actionLabel = summary ? "Regenerate Summary" : "Generate AI Summary";
+  const copy = statusCopy(summary, generating, pipelineBusy);
+  const actionLabel = pipelineBusy
+    ? "Processing…"
+    : summary
+      ? "Regenerate Summary"
+      : "Generate AI Summary";
 
   return (
     <div className="rounded-lg border border-accent/25 bg-accent-soft/40 p-4">
@@ -109,14 +127,22 @@ export function AIStatusCard({
           variant="primary"
           size="sm"
           loading={generating}
-          disabled={!hasTranscript}
+          disabled={!hasTranscript || pipelineBusy}
           onClick={onGenerate}
           icon={generating ? undefined : <Sparkles className="h-3.5 w-3.5" aria-hidden />}
-          title={hasTranscript ? undefined : "This meeting has no transcript to summarise"}
+          title={
+            pipelineBusy
+              ? "Automatic transcription and summarization are still running"
+              : hasTranscript
+                ? undefined
+                : "This meeting has no transcript to summarise"
+          }
         >
           {generating ? "Generating…" : actionLabel}
         </Button>
-        {!hasTranscript ? (
+        {pipelineBusy ? (
+          <span className="text-[12px] text-ink-faint">Running automatically after upload.</span>
+        ) : !hasTranscript ? (
           <span className="text-[12px] text-ink-faint">Needs a transcript first.</span>
         ) : null}
       </div>

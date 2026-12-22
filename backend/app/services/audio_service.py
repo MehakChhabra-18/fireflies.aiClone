@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import Meeting
+from app.models.types import utcnow
 from app.services.meeting_service import InvalidInputError, NotFoundError, get_meeting, _find_meeting
 
 logger = logging.getLogger(__name__)
@@ -99,6 +100,8 @@ def _finalize_audio(
     meeting.audio_original_name = Path(original_name).name[:255]
     meeting.audio_content_type = _CONTENT_TYPES[suffix]
     meeting.audio_size_bytes = size
+    meeting.audio_updated_at = utcnow()
+    meeting.audio_duration_seconds = None
     try:
         db.commit()
     except Exception:
@@ -252,6 +255,20 @@ def delete_audio(db: Session, meeting_id: str) -> None:
     meeting.audio_original_name = None
     meeting.audio_content_type = None
     meeting.audio_size_bytes = None
+    meeting.audio_updated_at = None
+    meeting.audio_duration_seconds = None
+    # Removing the recording cancels any pending/running automatic pipeline.
+    meeting.status = "processed"
+    meeting.transcription_status = None
+    meeting.transcription_provider = None
+    meeting.transcription_language = None
+    meeting.transcription_error = None
+    meeting.summary_status = None
+    meeting.summary_error = None
+    meeting.processing_error_stage = None
+    meeting.processing_attempts = 0
+    meeting.processing_started_at = None
+    meeting.processing_completed_at = None
     db.commit()
     _safe_path(filename).unlink(missing_ok=True)
     logger.info("Deleted audio for meeting %s", meeting_id)

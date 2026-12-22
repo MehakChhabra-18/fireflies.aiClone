@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, FileText, Highlighter } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, Highlighter, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 
 import { Button } from "@/components/common/Button";
@@ -21,6 +21,8 @@ export interface TranscriptPanelProps {
   /** Playhead in seconds; drives the active segment. */
   position: number;
   isPlaying: boolean;
+  /** Automatic transcription is still running for this meeting. */
+  processing?: boolean;
   onSeek: (seconds: number) => void;
   onCreateAnnotation: (input: AnnotationCreateInput) => Promise<Annotation>;
   onUpdateAnnotation: (annotationId: string, input: AnnotationUpdateInput) => Promise<Annotation>;
@@ -54,6 +56,7 @@ export function TranscriptPanel({
   annotations,
   position,
   isPlaying,
+  processing = false,
   onSeek,
   onCreateAnnotation,
   onUpdateAnnotation,
@@ -331,11 +334,19 @@ export function TranscriptPanel({
         </div>
 
         {segments.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-14 text-center">
-            <FileText className="h-6 w-6 text-ink-faint" aria-hidden />
-            <p className="mt-3 text-[13px] font-medium text-ink">No transcript yet</p>
+          <div className="flex flex-col items-center px-6 py-14 text-center" aria-live="polite">
+            {processing ? (
+              <Loader2 className="h-6 w-6 animate-spin text-accent-ink" aria-hidden />
+            ) : (
+              <FileText className="h-6 w-6 text-ink-faint" aria-hidden />
+            )}
+            <p className="mt-3 text-[13px] font-medium text-ink">
+              {processing ? "Transcribing recording…" : "No transcript yet"}
+            </p>
             <p className="mt-1 max-w-xs text-[12.5px] leading-relaxed text-ink-faint">
-              This meeting has no transcript segments, so there is nothing to search or play back.
+              {processing
+                ? "Speech-to-text is running in the background. Segments will appear here automatically."
+                : "This meeting has no transcript segments, so there is nothing to search or play back."}
             </p>
           </div>
         ) : baseSegments.length === 0 ? (

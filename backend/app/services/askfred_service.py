@@ -470,6 +470,24 @@ def answer_question(db: Session, payload: AskFredRequest) -> AskFredAnswer:
     if basis == "explicit" and not references:
         # A claim that is "explicit" but cites nothing is not verifiable; downgrade it.
         basis = "inferred"
+    if basis != "not_found" and not references:
+        # The model answered from the supplied context but omitted references.
+        # Keep the answer grounded by citing the meeting(s) it was built from,
+        # at meeting level only (no invented timestamp or speaker).
+        references = [
+            AskFredReference(
+                meeting_id=context.meeting.id,
+                meeting_title=context.meeting.title,
+                start_seconds=None,
+                end_seconds=None,
+                speaker=None,
+            )
+            for context in contexts
+        ]
+        logger.info(
+            "AskFred answer had no model citations; attached %d meeting-level reference(s)",
+            len(references),
+        )
 
     logger.info(
         "AskFred answered (scope=%s, meetings=%d, excerpt_turns=%d, references=%d)",

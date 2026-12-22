@@ -12,6 +12,7 @@ from sqlalchemy import (
     Column,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -128,6 +129,26 @@ class Meeting(Base):
     audio_original_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     audio_content_type: Mapped[str | None] = mapped_column(String(80), nullable=True)
     audio_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    audio_updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    audio_duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Background transcription → summary pipeline state. NULL means the meeting
+    # is not part of an automatic audio-processing run (manual creation/import).
+    # transcription_status: pending | processing | completed | failed
+    transcription_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    transcription_provider: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    transcription_language: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    transcription_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # summary_status: pending | processing | completed | failed
+    summary_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    summary_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # transcription | summary when status is failed
+    processing_error_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    processing_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    processing_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    processing_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

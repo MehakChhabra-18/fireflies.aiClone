@@ -209,9 +209,22 @@ check(
     str(status["fallbackOrder"]),
 )
 serialized = json.dumps(status)
+configured_secrets = [
+    secret
+    for secret in (
+        gemini.settings.gemini_api_key,
+        gemini.settings.groq_api_key,
+        gemini.settings.vectormind_api_key,
+        gemini.settings.transcription_api_key,
+    )
+    if secret
+]
 check(
     "AI status never exposes key material",
-    "sk-" not in serialized and "apiKey" not in serialized and "api_key" not in serialized,
+    "sk-" not in serialized
+    and '"apiKey":' not in serialized
+    and '"api_key":' not in serialized
+    and all(secret not in serialized for secret in configured_secrets),
     serialized[:160],
 )
 

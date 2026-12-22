@@ -276,6 +276,7 @@ export const meetingsApi = {
       form.append("content", input.content);
       form.append("format", input.format ?? "auto");
     }
+    if (input.autoTranscribe === false) form.append("auto_transcribe", "false");
 
     const response = await fetch(`${API_BASE_URL}/api/meetings/upload`, {
       method: "POST",
@@ -293,12 +294,19 @@ export const meetingsApi = {
   audioUrl: (meetingId: string): string => apiUrl(`/api/meetings/${meetingId}/audio`),
 
   /** `POST /api/meetings/{id}/audio` — attach or replace an MP3/WAV recording. */
-  uploadAudio: (meetingId: string, file: File): Promise<Meeting> =>
-    uploadFile<Meeting>(`/api/meetings/${meetingId}/audio`, file),
+  uploadAudio: (meetingId: string, file: File, autoTranscribe = true): Promise<Meeting> =>
+    uploadFile<Meeting>(
+      `/api/meetings/${meetingId}/audio${autoTranscribe ? "" : "?auto_transcribe=false"}`,
+      file,
+    ),
 
   /** `DELETE /api/meetings/{id}/audio` */
   removeAudio: (meetingId: string): Promise<void> =>
     request<void>(`/api/meetings/${meetingId}/audio`, { method: "DELETE" }),
+
+  /** `POST /api/meetings/{id}/transcription/retry` — re-queue a failed run. */
+  retryTranscription: (meetingId: string): Promise<Meeting> =>
+    request<Meeting>(`/api/meetings/${meetingId}/transcription/retry`, { method: "POST" }),
 };
 
 export const annotationsApi = {

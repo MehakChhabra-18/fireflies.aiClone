@@ -103,6 +103,7 @@ def main() -> int:
 
     upload = requests.post(
         f"{BASE}/meetings/{meeting_id}/audio",
+        params={"auto_transcribe": "false"},
         files={"file": ("feature.wav", wav_bytes(), "audio/wav")},
         timeout=60,
     )
@@ -172,6 +173,7 @@ def main() -> int:
 
     requests.post(
         f"{BASE}/meetings/{meeting_id}/audio",
+        params={"auto_transcribe": "false"},
         files={"file": ("again.wav", wav_bytes(), "audio/wav")},
         timeout=60,
     )

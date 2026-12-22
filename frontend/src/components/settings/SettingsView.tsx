@@ -142,9 +142,10 @@ export function SettingsView() {
       <section className="mt-4 rounded-xl border border-line bg-surface p-5">
         <h2 className="text-[13px] font-semibold text-ink">Capture and transcription</h2>
         <p className="mt-1 text-[12.5px] leading-relaxed text-ink-faint">
-          Transcripts are imported from TXT, VTT or JSON, or attached to a meeting as an MP3/WAV
-          recording. Automatic speech-to-text and meeting-bot capture are not part of this build, so
-          they are not presented as available controls here.
+          Uploaded MP3/WAV recordings are transcribed automatically with Groq Whisper and then
+          summarized, with a progress/retry state on the meeting page. Large recordings are
+          converted or chunked with ffmpeg. The default provider does not diarize speakers, so
+          segments show “Unknown speaker”; meeting-bot capture is not part of this build.
         </p>
       </section>
     </div>

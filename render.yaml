@@ -24,6 +24,20 @@ services:
         value: https://api.groq.com/openai/v1
       - key: GROQ_TIMEOUT_SECONDS
         value: "25"
+      - key: AUTO_TRANSCRIBE_UPLOADS
+        value: "true"
+      - key: TRANSCRIPTION_PROVIDER
+        value: groq
+      - key: TRANSCRIPTION_MODEL
+        value: whisper-large-v3-turbo
+      - key: TRANSCRIPTION_TIMEOUT_SECONDS
+        value: "180"
+      - key: TRANSCRIPTION_MAX_UPLOAD_MB
+        value: "24"
+      - key: TRANSCRIPTION_CHUNK_SECONDS
+        value: "600"
+      - key: TRANSCRIPTION_MAX_MINUTES
+        value: "180"
       - key: VECTORMIND_API_KEY
         sync: false
       - key: VECTORMIND_MODEL

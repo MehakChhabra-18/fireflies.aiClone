@@ -73,6 +73,8 @@ export interface RecordingUploadInput {
   participants: ImportParticipantInput[];
   content?: string;
   format?: TranscriptFormat;
+  /** Default true for audio-only uploads; false keeps the old attach-only behavior. */
+  autoTranscribe?: boolean;
 }
 
 export interface RecordingUploadResult {

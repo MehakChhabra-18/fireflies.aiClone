@@ -244,9 +244,16 @@ function ImportTranscriptDialog({
     ) => {
       setResult({ meeting, importSummary, hadTranscript });
       onImported?.(meeting);
+      const audioOnly = Boolean(audioFile) && !content.trim();
       toast.success(
-        audioFile ? "Recording imported" : "Transcript imported",
-        `"${meeting.title}" is in your library.`,
+        audioOnly
+          ? "Recording uploaded"
+          : audioFile
+            ? "Recording imported"
+            : "Transcript imported",
+        audioOnly
+          ? `"${meeting.title}" is saved. Transcription is starting in the background.`
+          : `"${meeting.title}" is in your library.`,
       );
     };
 
@@ -306,10 +313,10 @@ function ImportTranscriptDialog({
       ? "Meeting imported"
       : result.hadTranscript
         ? "Recording and transcript imported"
-        : "Recording imported";
+        : "Recording uploaded";
     const description = result.hadTranscript
       ? "The meeting, recording, transcript and participants are saved. AI summaries are optional and can be generated from the meeting page."
-      : "The meeting and recording are saved. You can add a transcript later from the meeting page.";
+      : "The recording is saved and transcription + AI summary are starting automatically. Open the meeting to follow progress.";
     return (
       <Modal
         open
@@ -514,7 +521,9 @@ function ImportTranscriptDialog({
                 </div>
               )}
               <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-faint">
-                Attach a recording with or without a transcript. The meeting duration is filled from the audio metadata when possible.
+                Attach a recording with or without a transcript. Recording-only uploads are
+                transcribed and summarized automatically. The duration is filled from the audio
+                metadata when possible.
               </p>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { DeleteMeetingDialog } from "@/components/meetings/DeleteMeetingDialog";
 import { EditMeetingModal } from "@/components/meetings/EditMeetingModal";
 import { MediaPlayer } from "@/components/meeting-detail/MediaPlayer";
 import { MeetingDetailHeader } from "@/components/meeting-detail/MeetingDetailHeader";
+import { ProcessingStatusBanner } from "@/components/meeting-detail/ProcessingStatusBanner";
 import { SummaryPanel } from "@/components/meeting-detail/SummaryPanel";
 import { TranscriptPanel } from "@/components/meeting-detail/TranscriptPanel";
 import { NoteModal } from "@/components/notebook/NoteModal";
@@ -46,9 +47,12 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
     [meeting, segments],
   );
   const audioUrl = meeting.hasAudio
-    ? `${meetingsApi.audioUrl(meeting.id)}?v=${encodeURIComponent(meeting.updatedAt)}`
+    ? `${meetingsApi.audioUrl(meeting.id)}?v=${encodeURIComponent(
+        meeting.audioUpdatedAt ?? meeting.updatedAt,
+      )}`
     : null;
   const player = useMediaPlayer(fallbackDuration, initialSeconds, audioUrl);
+  const pipelineBusy = meeting.status === "processing";
 
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -92,16 +96,39 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
   };
 
   const handleUploadAudio = async (file: File) => {
+    if (
+      meeting.hasAudio &&
+      !window.confirm(
+        "Replace this recording? Its existing transcript, summary and action items will be regenerated from the new audio.",
+      )
+    ) {
+      return;
+    }
     setUploadError(null);
     setUploading(true);
     try {
       await meetingsApi.uploadAudio(meeting.id, file);
       await detail.refresh();
-      toast.success("Recording attached", "Playback and transcript sync now use the real audio.");
+      toast.success(
+        "Recording uploaded",
+        "Transcription is starting in the background. The transcript and AI summary will appear here automatically.",
+      );
     } catch (error: unknown) {
       setUploadError(error instanceof Error ? error.message : "The recording could not be uploaded.");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleRetryTranscription = async () => {
+    try {
+      await detail.retryTranscription();
+      toast.success("Retry started", "Transcription and summary will update automatically.");
+    } catch (error: unknown) {
+      toast.error(
+        "Could not retry processing",
+        error instanceof Error ? error.message : "Please try again.",
+      );
     }
   };
 
@@ -144,6 +171,11 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
       />
 
       <div className="mt-6">
+        <ProcessingStatusBanner
+          meeting={meeting}
+          retrying={detail.retrying}
+          onRetry={() => void handleRetryTranscription()}
+        />
         <MediaPlayer
           player={player}
           hasAudio={meeting.hasAudio}
@@ -216,6 +248,7 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
             onCreateActionItem={detail.createActionItem}
             onUpdateActionItem={detail.updateActionItem}
             onDeleteActionItem={detail.deleteActionItem}
+            pipelineBusy={pipelineBusy}
             onSaveToNotebook={
               summary
                 ? () =>
@@ -242,6 +275,7 @@ export function MeetingDetailContent({ data, detail, initialSeconds = 0 }: Meeti
             annotations={annotations}
             position={player.position}
             isPlaying={player.isPlaying}
+            processing={pipelineBusy}
             onSeek={player.seek}
             onCreateAnnotation={detail.createAnnotation}
             onUpdateAnnotation={detail.updateAnnotation}

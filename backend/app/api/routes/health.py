@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from app.core.config import settings
 from app.schemas.health import HealthResponse
+from app.services import transcription_service
 from app.services.gemini import groq_model_name, model_name, vectormind_model_name
 
 router = APIRouter(tags=["health"])
@@ -50,4 +51,5 @@ def get_ai_status() -> dict[str, object]:
         "fallbackOrder": ["gemini", "groq", "vectormind", "local-extractive"],
         "providers": providers,
         "localFallback": "local-extractive",
+        "transcription": transcription_service.provider_status(),
     }

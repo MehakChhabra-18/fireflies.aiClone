@@ -90,6 +90,30 @@ def _roles_by_meeting(db: Session, meeting_ids: list[str]) -> dict[tuple[str, st
     return {(row.meeting_id, row.participant_id): row.role for row in rows}
 
 
+def processing_stage_for(meeting: Meeting) -> str | None:
+    """Human/API-facing stage derived from the persisted pipeline fields."""
+
+    if meeting.transcription_status is None and meeting.summary_status is None:
+        return None
+    if meeting.status == "failed" or meeting.transcription_status == "failed":
+        return "failed"
+    if meeting.transcription_status == "pending":
+        return "uploaded"
+    if meeting.transcription_status == "processing":
+        return "processing"
+    if meeting.transcription_status == "completed":
+        if meeting.summary_status == "pending":
+            return "transcribed"
+        if meeting.summary_status == "processing":
+            return "summarizing"
+        if meeting.summary_status == "failed":
+            return "failed"
+        if meeting.summary_status == "completed":
+            return "completed"
+        return "transcribed"
+    return None
+
+
 def _meeting_out(db: Session, meeting: Meeting, roles: dict[tuple[str, str], str]) -> MeetingOut:
     return MeetingOut(
         id=meeting.id,
@@ -108,6 +132,19 @@ def _meeting_out(db: Session, meeting: Meeting, roles: dict[tuple[str, str], str
         audio_original_name=meeting.audio_original_name,
         audio_content_type=meeting.audio_content_type,
         audio_size_bytes=meeting.audio_size_bytes,
+        audio_updated_at=meeting.audio_updated_at,
+        audio_duration_seconds=meeting.audio_duration_seconds,
+        transcription_status=meeting.transcription_status,
+        transcription_provider=meeting.transcription_provider,
+        transcription_language=meeting.transcription_language,
+        transcription_error=meeting.transcription_error,
+        summary_status=meeting.summary_status,
+        summary_error=meeting.summary_error,
+        processing_error_stage=meeting.processing_error_stage,
+        processing_stage=processing_stage_for(meeting),  # type: ignore[arg-type]
+        processing_attempts=meeting.processing_attempts or 0,
+        processing_started_at=meeting.processing_started_at,
+        processing_completed_at=meeting.processing_completed_at,
         created_at=meeting.created_at,
         updated_at=meeting.updated_at,
     )

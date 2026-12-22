@@ -114,6 +114,7 @@ def main() -> int:
                 "starts_at": "2026-12-12T19:10:00",
                 "duration_minutes": "1",
                 "participants": "[]",
+                "auto_transcribe": "false",
             },
             files={"file": ("audio-only.wav", wav_bytes(1), "audio/wav")},
             timeout=60,

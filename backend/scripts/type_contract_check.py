@@ -15,7 +15,11 @@ EXPECTED = {
     "Meeting": {
         "id", "ownerId", "title", "description", "startsAt", "durationMinutes",
         "status", "participantCount", "participants", "topics", "hasAudio",
-        "audioOriginalName", "audioContentType", "audioSizeBytes", "createdAt", "updatedAt",
+        "audioOriginalName", "audioContentType", "audioSizeBytes", "audioUpdatedAt",
+        "audioDurationSeconds", "transcriptionStatus", "transcriptionProvider",
+        "transcriptionLanguage", "transcriptionError", "summaryStatus", "summaryError",
+        "processingErrorStage", "processingStage", "processingAttempts",
+        "processingStartedAt", "processingCompletedAt", "createdAt", "updatedAt",
     },
     "Participant": {"id", "name", "email", "title", "role"},
     "TranscriptSegment": {

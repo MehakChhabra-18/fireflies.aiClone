@@ -38,6 +38,24 @@ class Settings(BaseSettings):
     audio_storage_dir: Path = BACKEND_ROOT / "storage" / "audio"
     max_audio_upload_mb: int = 50
 
+    # Speech-to-text + background processing pipeline.
+    # Any OpenAI-compatible `/audio/transcriptions` endpoint can be used by
+    # setting TRANSCRIPTION_PROVIDER / TRANSCRIPTION_BASE_URL / TRANSCRIPTION_API_KEY
+    # / TRANSCRIPTION_MODEL. The default reuses the configured Groq key.
+    auto_transcribe_uploads: bool = True
+    transcription_provider: str = "groq"
+    transcription_api_key: str = ""
+    transcription_model: str = "whisper-large-v3-turbo"
+    transcription_base_url: str = ""
+    transcription_timeout_seconds: int = 180
+    # Files above this size are converted/chunked with ffmpeg before upload.
+    transcription_max_upload_mb: int = 24
+    transcription_chunk_seconds: int = 600
+    transcription_max_minutes: int = 180
+    transcription_language: str = ""
+    transcription_prompt: str = ""
+    processing_poll_seconds: float = 1.0
+
     @field_validator("audio_storage_dir", mode="before")
     @classmethod
     def _audio_dir(cls, value: object) -> object:

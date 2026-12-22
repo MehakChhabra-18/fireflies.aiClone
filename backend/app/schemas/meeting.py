@@ -125,6 +125,11 @@ class MeetingUpdate(APIModel):
         return list(dict.fromkeys(cleaned))
 
 
+ProcessingStage = Literal[
+    "uploaded", "processing", "transcribed", "summarizing", "completed", "failed"
+]
+
+
 class MeetingOut(APIModel):
     """Meeting metadata + participants, used by list and detail endpoints."""
 
@@ -142,6 +147,20 @@ class MeetingOut(APIModel):
     audio_original_name: str | None = None
     audio_content_type: str | None = None
     audio_size_bytes: int | None = None
+    audio_updated_at: datetime | None = None
+    audio_duration_seconds: float | None = None
+    # Background transcription → summary pipeline state (null for manual meetings).
+    transcription_status: str | None = None
+    transcription_provider: str | None = None
+    transcription_language: str | None = None
+    transcription_error: str | None = None
+    summary_status: str | None = None
+    summary_error: str | None = None
+    processing_error_stage: str | None = None
+    processing_stage: ProcessingStage | None = None
+    processing_attempts: int = 0
+    processing_started_at: datetime | None = None
+    processing_completed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 

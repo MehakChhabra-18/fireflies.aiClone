@@ -7,7 +7,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.database.session import get_db
+from app.models import Meeting
 from app.schemas.transcript import (
     ImportParticipantIn,
     RecordingUploadOut,
@@ -32,7 +34,13 @@ from app.schemas.meeting import (
     TopicListResponse,
     TranscriptResponse,
 )
-from app.services import ai_service, audio_service, meeting_service, transcript_import_service
+from app.services import (
+    ai_service,
+    audio_service,
+    meeting_service,
+    processing_pipeline,
+    transcript_import_service,
+)
 
 router = APIRouter(tags=["meetings"])
 
@@ -160,6 +168,7 @@ async def upload_meeting(
     content: Annotated[str | None, Form(max_length=2_000_000)] = None,
     format: Annotated[str, Form()] = "auto",
     transcript: Annotated[UploadFile | None, File()] = None,
+    auto_transcribe: Annotated[bool, Form()] = True,
 ) -> RecordingUploadOut:
     """Create a meeting from a recording plus an optional matching transcript.
 
@@ -235,6 +244,15 @@ async def upload_meeting(
     except Exception:
         meeting_service.delete_meeting(db, meeting.id)
         raise
+
+    # A supplied transcript is already usable and should not be overwritten.
+    # Audio-only imports enter the automatic ASR → summary pipeline.
+    if not transcript_content.strip():
+        meeting_model = db.get(Meeting, meeting.id)
+        if meeting_model is not None:
+            processing_pipeline.enqueue_meeting_pipeline(
+                db, meeting_model, auto_transcribe=auto_transcribe
+            )
 
     return RecordingUploadOut(
         meeting=meeting_service.get_meeting(db, meeting.id),

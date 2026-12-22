@@ -47,6 +47,10 @@ export interface UseMeetingDetailResult {
   notice: string | null;
   retry: () => void;
   refresh: () => Promise<void>;
+  /** True while a failed pipeline retry request is in flight. */
+  retrying: boolean;
+  /** Re-queue a failed transcription/summary run. */
+  retryTranscription: () => Promise<void>;
   generate: () => Promise<GenerationResult | null>;
   createActionItem: (input: ActionItemCreateInput) => Promise<ActionItem>;
   updateActionItem: (itemId: string, input: ActionItemUpdateInput) => Promise<ActionItem>;
@@ -105,7 +109,9 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const generatingRef = useRef(false);
+  const retryingRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -141,6 +147,30 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     const data = await loadDetail(meetingId);
     setState({ status: "ready", data });
   }, [meetingId]);
+
+  // A processing meeting keeps polling until the backend worker reaches
+  // processed/failed, so a refresh (or navigation) resumes the same view.
+  const processing = state.status === "ready" && state.data.meeting.status === "processing";
+  useEffect(() => {
+    if (!processing) return;
+    const timer = window.setInterval(() => {
+      void refresh().catch(() => undefined);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [processing, refresh]);
+
+  const retryTranscription = useCallback(async () => {
+    if (retryingRef.current) return;
+    retryingRef.current = true;
+    setRetrying(true);
+    try {
+      await meetingsApi.retryTranscription(meetingId);
+      await refresh();
+    } finally {
+      retryingRef.current = false;
+      setRetrying(false);
+    }
+  }, [meetingId, refresh]);
 
   const generate = useCallback(async (): Promise<GenerationResult | null> => {
     if (generatingRef.current) return null;
@@ -243,6 +273,8 @@ export function useMeetingDetail(meetingId: string): UseMeetingDetailResult {
     notice,
     retry,
     refresh,
+    retrying,
+    retryTranscription,
     generate,
     createActionItem,
     updateActionItem,

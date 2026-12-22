@@ -88,7 +88,7 @@ export function GoogleDriveImportModal({
         "Recording imported",
         result.transcriptImported
           ? "Audio and transcript are ready."
-          : "Audio imported. Add a transcript to generate an AI summary.",
+          : "Transcription and AI summary are starting automatically.",
       );
       onImported(result.meeting.id);
       onClose();
@@ -233,7 +233,8 @@ export function GoogleDriveImportModal({
 
               <p className="text-[11.5px] leading-relaxed text-ink-faint">
                 Google Meet recordings do not always include a transcript. Leave this blank to
-                import the audio only; you can add or paste a transcript on the meeting page later.
+                transcribe the recording automatically with speech-to-text and generate its AI
+                summary.
               </p>
 
               <Button

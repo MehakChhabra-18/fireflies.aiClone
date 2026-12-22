@@ -25,6 +25,18 @@ ADDITIVE_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("meetings", "audio_original_name", "VARCHAR(255)"),
     ("meetings", "audio_content_type", "VARCHAR(80)"),
     ("meetings", "audio_size_bytes", "INTEGER"),
+    ("meetings", "audio_updated_at", "DATETIME"),
+    ("meetings", "audio_duration_seconds", "FLOAT"),
+    ("meetings", "transcription_status", "VARCHAR(20)"),
+    ("meetings", "transcription_provider", "VARCHAR(80)"),
+    ("meetings", "transcription_language", "VARCHAR(20)"),
+    ("meetings", "transcription_error", "TEXT"),
+    ("meetings", "summary_status", "VARCHAR(20)"),
+    ("meetings", "summary_error", "TEXT"),
+    ("meetings", "processing_error_stage", "VARCHAR(20)"),
+    ("meetings", "processing_attempts", "INTEGER NOT NULL DEFAULT 0"),
+    ("meetings", "processing_started_at", "DATETIME"),
+    ("meetings", "processing_completed_at", "DATETIME"),
 )
 
 

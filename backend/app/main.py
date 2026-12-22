@@ -31,6 +31,11 @@ from app.services import InvalidInputError, NotFoundError
 from app.services.audio_service import FileTooLargeError
 from app.services.errors import AIGenerationError
 from app.services.export_service import ExportConflictError
+from app.services.processing_pipeline import (
+    PipelineConflictError,
+    start_processing_worker,
+    stop_processing_worker,
+)
 from app.services.transcript_import_service import TranscriptImportError
 
 
@@ -41,7 +46,11 @@ async def lifespan(_: FastAPI):
     init_db()
     apply_migrations()
     seed_database()
-    yield
+    start_processing_worker()
+    try:
+        yield
+    finally:
+        stop_processing_worker()
 
 
 app = FastAPI(
@@ -108,6 +117,11 @@ async def handle_file_too_large(_: Request, exc: FileTooLargeError) -> JSONRespo
 
 @app.exception_handler(ExportConflictError)
 async def handle_export_conflict(_: Request, exc: ExportConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": exc.message})
+
+
+@app.exception_handler(PipelineConflictError)
+async def handle_pipeline_conflict(_: Request, exc: PipelineConflictError) -> JSONResponse:
     return JSONResponse(status_code=409, content={"detail": exc.message})
 
 

@@ -2,6 +2,14 @@
 
 export type MeetingStatus = "processing" | "processed" | "failed";
 
+export type ProcessingStage =
+  | "uploaded"
+  | "processing"
+  | "transcribed"
+  | "summarizing"
+  | "completed"
+  | "failed";
+
 export type SortOption = "newest" | "oldest";
 
 export interface Participant {
@@ -30,6 +38,20 @@ export interface Meeting {
   audioOriginalName: string | null;
   audioContentType: string | null;
   audioSizeBytes: number | null;
+  audioUpdatedAt: string | null;
+  audioDurationSeconds: number | null;
+  // Background transcription → summary pipeline state (null for manual meetings).
+  transcriptionStatus: string | null;
+  transcriptionProvider: string | null;
+  transcriptionLanguage: string | null;
+  transcriptionError: string | null;
+  summaryStatus: string | null;
+  summaryError: string | null;
+  processingErrorStage: string | null;
+  processingStage: ProcessingStage | null;
+  processingAttempts: number;
+  processingStartedAt: string | null;
+  processingCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
